@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cut & Lift" />
+  <title>Training & Cut Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sync-badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--card-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .sync-badge.online { color: var(--green); border-color: rgba(34,197,94,0.4); }
+    main { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .badge.prog { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+
+    /* Session Selector Pills */
+    .session-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .pill-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    /* Set Rows */
+    .set-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 1fr 64px;
+      gap: 6px;
+      align-items: center;
+      background: var(--card-alt);
+      padding: 8px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+    }
+    .set-row.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .set-num { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .stepper button {
+      width: 28px;
+      height: 30px;
+      border: none;
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stepper span {
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+    }
+    .check-btn {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .set-row.done .check-btn {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    /* Buttons & Inputs */
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    /* Stretch Checklist */
+    .stretch-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .stretch-item:last-child { border-bottom: none; }
+    .stretch-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card-alt);
+      padding: 10px 8px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* Rest Timer Bar */
+    .timer-bar {
+      position: fixed;
+      bottom: 64px;
+      left: 12px;
+      right: 12px;
+      max-width: 576px;
+      margin: 0 auto;
+      background: #0284c7;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 30;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .timer-bar.visible { display: flex; }
+    .timer-bar button {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+
+    /* Bottom Nav */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 25;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--accent); }
+    nav button span.ico { font-size: 18px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Cut &amp; Lift Tracker</h1>
+  <div id="syncStatus" class="sync-badge">Local Storage</div>
+</header>
+
+<main>
+  <!-- TAB 1: WORKOUT -->
+  <section id="tab-workout" class="tab-view active">
+    <div class="session-pills" id="sessionPills"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="sessionTitle">Workout A</div>
+          <div class="card-sub" id="sessionNote"></div>
+        </div>
+        <span class="badge" id="lastDoneBadge">First Session</span>
+      </div>
+      <div id="warmupBox" style="font-size:12px; color:#cbd5e1; background:var(--bg); padding:9px 10px; border-radius:9px;"></div>
+    </div>
+
+    <div id="exercisesContainer"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Post-Workout Desk Mobility (8 min)</div>
+          <div class="card-sub">Hold 45–60s each with slow nasal breathing</div>
+        </div>
+      </div>
+      <div id="stretchContainer"></div>
+    </div>
+
+    <button class="btn-primary" onclick="finishWorkout()">Finish &amp; Save Session</button>
+  </section>
+
+  <!-- TAB 2: WEIGHT & DEFICIT -->
+  <section id="tab-weight" class="tab-view">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Log Morning Weigh-In</div>
+          <div class="card-sub">Compare actual trend vs. expected deficit loss</div>
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="weightDate" />
+        </div>
+        <div>
+          <label>Morning Weight (kg)</label>
+          <input type="number" step="0.1" id="weightVal" placeholder="83.5" />
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <label>Yesterday Intake (kcal, opt.)</label>
+          <input type="number" id="kcalVal" placeholder="1900" />
+        </div>
+        <div>
+          <label>Target Daily Deficit (kcal)</label>
+          <input type="number" id="deficitInput" value="500" onchange="updateSettings()" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="logWeight()">Save Weigh-In</button>
+    </div>
+
+    <div class="card">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statCurrent">--</div>
+          <div class="stat-lbl">7d Avg (kg)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statExpected">--</div>
+          <div class="stat-lbl">Expected Today</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statDiff">--</div>
+          <div class="stat-lbl">Vs. Expected</div>
+        </div>
+      </div>
+      <canvas id="weightChart" height="220"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">Recent Weigh-Ins</div>
+      <div id="weightHistoryList" style="font-size:13px; color:var(--muted);"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PROGRESS CHARTS -->
+  <section id="tab-progress" class="tab-view">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Lift Progression (Est. 1RM &amp; Top Set)</div>
+          <div class="card-sub">Select an exercise to view strength trend</div>
+        </div>
+      </div>
+      <select id="liftSelect" onchange="renderStrengthChart()" style="margin-bottom:12px;"></select>
+      <canvas id="strengthChart" height="210"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Completed Sessions Log</div>
+          <div class="card-sub" id="totalSessionsCount">0 sessions logged</div>
+        </div>
+      </div>
+      <div id="workoutHistoryList" style="font-size:13px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SETTINGS & SYNC -->
+  <section id="tab-settings" class="tab-view">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Cut Timeline &amp; Baseline</div>
+      <div class="input-row">
+        <div>
+          <label>Start Date</label>
+          <input type="date" id="cfgStartDate" value="2026-12-07" onchange="updateSettings()" />
+        </div>
+        <div>
+          <label>Start Weight (kg)</label>
+          <input type="number" step="0.1" id="cfgStartWeight" value="83.5" onchange="updateSettings()" />
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <label>Goal Date</label>
+          <input type="date" id="cfgGoalDate" value="2027-06-20" onchange="updateSettings()" />
+        </div>
+        <div>
+          <label>Goal Weight (kg, ~15% BF)</label>
+          <input type="number" step="0.1" id="cfgGoalWeight" value="73.0" onchange="updateSettings()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:6px;">Firebase Cloud Sync (Optional)</div>
+      <div class="card-sub" style="margin-bottom:10px;">
+        Sign in with your Firebase Email/Password account to sync automatically across devices.
+      </div>
+      <div id="authForm">
+        <div class="input-row">
+          <div>
+            <label>Email</label>
+            <input type="email" id="authEmail" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label>Password</label>
+            <input type="password" id="authPass" placeholder="••••••••" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="firebaseSignIn()">Sign In / Create Account</button>
+      </div>
+      <div id="authSignedIn" style="display:none;">
+        <div style="font-size:13px; color:var(--green); margin-bottom:8px;" id="userEmailDisplay"></div>
+        <button class="btn-secondary" onclick="firebaseSignOut()">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">Backup &amp; Restore (.json)</div>
+      <button class="btn-secondary" onclick="exportJSON()">Download Backup (.json)</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)" />
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Import Backup (.json)</button>
+    </div>
+  </section>
+</main>
+
+<!-- REST TIMER BAR -->
+<div class="timer-bar" id="timerBar">
+  <div>
+    <div style="font-size:11px; opacity:0.85;">REST TIMER</div>
+    <div style="font-size:20px; font-weight:800;" id="timerDisplay">02:30</div>
+  </div>
+  <div>
+    <button onclick="addTimer(30)">+30s</button>
+    <button onclick="stopTimer()">Skip</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav>
+  <button class="active" onclick="switchTab('workout', this)"><span class="ico">🏋️</span>Train</button>
+  <button onclick="switchTab('weight', this)"><span class="ico">📉</span>Weight</button>
+  <button onclick="switchTab('progress', this)"><span class="ico">📈</span>Progress</button>
+  <button onclick="switchTab('settings', this)"><span class="ico">⚙️</span>Setup</button>
+</nav>
+
+<!-- FIREBASE SDK (Compat for single-file simplicity) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+  // =========================================================================
+  // 1. OPTIONAL FIREBASE CONFIG: Paste your keys from Firebase Console here
+  // =========================================================================
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  };
+
+  let db = null, auth = null, currentUser = null;
+  if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  }
+
+  // =========================================================================
+  // 2. TRAINING PROTOCOL TEMPLATES (Pre-loaded from your baselines)
+  // =========================================================================
+  const TEMPLATES = {
+    A: {
+      id: "A",
+      short: "Lift A",
+      title: "Workout A: Bench, Pull-Ups & Split Squats",
+      note: "Heavy horizontal push + weighted pull + unilateral legs",
+      warmup: "3–5 min bike/row + Bench ramp: 20kg×8 → 40kg×5 → 55kg×3 → 65kg×1. Pre-workout: 30–50g carbs + pinch of salt.",
+      exercises: [
+        { id: "bench_heavy", name: "Bench Press (Penkki)", sets: 3, minReps: 5, maxReps: 7, defaultWeight: 70, step: 2.5, rest: 150 },
+        { id: "pullup_weighted", name: "Weighted Pull-Ups (+kg)", sets: 3, minReps: 4, maxReps: 6, defaultWeight: 10, step: 2.5, rest: 150 },
+        { id: "bulgarian", name: "Bulgarian Split Squats (per hand)", sets: 3, minReps: 6, maxReps: 8, defaultWeight: 14, step: 2, rest: 120 },
+        { id: "lat_raise_a", name: "Lateral Raises (per hand)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 7, step: 1, rest: 75 },
+        { id: "abs_machine_a", name: "Ab Machine (Vatsat, laite)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75 }
+      ]
+    },
+    R1: {
+      id: "R1",
+      short: "Run 1",
+      title: "Run 1: Steady Zone 2 Aerobic Base",
+      note: "Conversational pace (~5:45–6:15/km) • Track distance (km) & avg pace",
+      warmup: "5 min brisk walk + dynamic leg swings. Keep effort conversational to build aerobic efficiency.",
+      isRun: true,
+      exercises: [
+        { id: "run_steady", name: "Steady Run (Weight=km, Reps=min)", sets: 1, minReps: 35, maxReps: 50, defaultWeight: 7.0, step: 0.5, rest: 60 }
+      ]
+    },
+    B: {
+      id: "B",
+      short: "Lift B",
+      title: "Workout B: Deadlift, Incline DB & Upper Back",
+      note: "Posterior chain progression + chest-supported posture work",
+      warmup: "3 min jog + Deadlift ramp: 40kg×6 → 60kg×4 → 75kg×2. Reset every rep cleanly on the floor.",
+      exercises: [
+        { id: "deadlift", name: "Deadlift (Maastaveto)", sets: 3, minReps: 5, maxReps: 6, defaultWeight: 85, step: 5, rest: 180 },
+        { id: "incline_db", name: "Incline DB Press (per hand)", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 20, step: 2, rest: 120 },
+        { id: "row_supported", name: "Chest-Supported / DB Row", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 30, step: 2.5, rest: 90 },
+        { id: "facepulls", name: "Facepulls (1s squeeze)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 35, step: 2.5, rest: 75 },
+        { id: "ez_curl", name: "EZ-Bar Bicep Curls", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 25, step: 2.5, rest: 75 }
+      ]
+    },
+    C: {
+      id: "C",
+      short: "Lift C",
+      title: "Workout C: Pull-Ups, Volume Bench & Shoulders",
+      note: "Upper hypertrophy, overhead shoulder strength & arms",
+      warmup: "3 min row + band pull-aparts + 4 easy bodyweight pull-ups.",
+      exercises: [
+        { id: "pullup_bw", name: "Bodyweight Pull-Ups (0 = BW)", sets: 4, minReps: 6, maxReps: 10, defaultWeight: 0, step: 2.5, rest: 120 },
+        { id: "bench_vol", name: "Bench Press (Volume 2s down)", sets: 3, minReps: 7, maxReps: 9, defaultWeight: 62.5, step: 2.5, rest: 120 },
+        { id: "ohp_db", name: "Seated DB Overhead Press", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 16, step: 2, rest: 120 },
+        { id: "tricep_pd", name: "Tricep Pushdowns", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 27.5, step: 2.5, rest: 75 },
+        { id: "hammer_curl", name: "Hammer Curls (per hand)", sets: 3, minReps: 10, maxReps: 12, defaultWeight: 12.5, step: 2.5, rest: 75 },
+        { id: "abs_machine_c", name: "Ab Machine / Hanging Knee Raises", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75 }
+      ]
+    },
+    R2: {
+      id: "R2",
+      short: "Run 2",
+      title: "Run 2: Easy Aerobic + Strides / Spring Sprints",
+      note: "Dec–Feb: Easy + 4×15s strides • Mar–Jun: Hill or flat sprints",
+      warmup: "5 min walk/jog + ankle mobility. Keep legs fresh for Monday split squats.",
+      isRun: true,
+      exercises: [
+        { id: "run_strides", name: "Run + Strides (Weight=km, Reps=min)", sets: 1, minReps: 30, maxReps: 45, defaultWeight: 6.0, step: 0.5, rest: 60 }
+      ]
+    }
+  };
+
+  const STRETCHES = [
+    "Thoracic Extensions / Open-Book Rotations (45–60s)",
+    "Doorway Pec & Anterior Delt Stretch (45–60s)",
+    "Half-Kneeling Hip Flexor Couch Stretch (45s / side)",
+    "Straight-Leg Hamstring + Wall Calf Stretch (45s / side)",
+    "Bench Overhead Lat Stretch / Child's Pose (45–60s)"
+  ];
+
+  // =========================================================================
+  // 3. APP STATE & STORAGE
+  // =========================================================================
+  const STORAGE_KEY = "cut_lift_tracker_v1";
+  let state = loadState();
+  let currentSessionId = getNextRecommendedSession();
+  let activeDraft = null;
+  let timerInterval = null;
+  let timerSeconds = 0;
+  let weightChartInstance = null;
+  let strengthChartInstance = null;
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try { return JSON.parse(raw); } catch (e) {}
+    }
+    return {
+      settings: {
+        startDate: "2026-12-07",
+        startWeight: 83.5,
+        goalDate: "2027-06-20",
+        goalWeight: 73.0,
+        dailyDeficit: 500
+      },
+      weighIns: [
+        { date: "2026-12-07", weight: 83.5, kcal: 1900 }
+      ],
+      workouts: []
+    };
+  }
+
+  async function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (db && currentUser) {
+      try {
+        await db.collection("users").doc(currentUser.uid).set(state);
+        setSyncBadge("Synced to Cloud", true);
+      } catch (err) {
+        setSyncBadge("Sync Error (Saved Locally)", false);
+      }
+    }
+  }
+
+  function setSyncBadge(text, online) {
+    const el = document.getElementById("syncStatus");
+    el.textContent = text;
+    el.className = "sync-badge" + (online ? " online" : "");
+  }
+
+  // =========================================================================
+  // 4. AUTOMATIC PROGRESSION ENGINE
+  // =========================================================================
+  function getNextRecommendedSession() {
+    const order = ["A", "R1", "B", "C", "R2"];
+    if (!state.workouts.length) return "A";
+    const last = state.workouts[state.workouts.length - 1].templateId;
+    const idx = order.indexOf(last);
+    return idx === -1 ? "A" : order[(idx + 1) % order.length];
+  }
+
+  function buildSuggestedExercise(exTemplate) {
+    // Find most recent completed log containing this exercise
+    let lastEx = null;
+    for (let i = state.workouts.length - 1; i >= 0; i--) {
+      const found = state.workouts[i].exercises.find(e => e.id === exTemplate.id);
+      if (found && found.sets && found.sets.length) {
+        lastEx = found;
+        break;
+      }
+    }
+
+    if (!lastEx) {
+      return {
+        id: exTemplate.id,
+        name: exTemplate.name,
+        suggestion: `Baseline: ${exTemplate.sets}×${exTemplate.minReps}–${exTemplate.maxReps}`,
+        progressed: false,
+        rest: exTemplate.rest,
+        step: exTemplate.step,
+        sets: Array.from({ length: exTemplate.sets }, () => ({
+          weight: exTemplate.defaultWeight,
+          reps: exTemplate.minReps,
+          done: false
+        }))
+      };
+    }
+
+    const prevSets = lastEx.sets;
+    const allHitMax = prevSets.every(s => s.reps >= exTemplate.maxReps);
+    const prevTopWeight = Math.max(...prevSets.map(s => s.weight));
+
+    if (allHitMax && !exTemplate.isRun) {
+      const nextWeight = +(prevTopWeight + exTemplate.step).toFixed(2);
+      return {
+        id: exTemplate.id,
+        name: exTemplate.name,
+        suggestion: `↑ Auto-Progress: +${exTemplate.step}kg (${nextWeight}kg × ${exTemplate.minReps})`,
+        progressed: true,
+        rest: exTemplate.rest,
+        step: exTemplate.step,
+        sets: Array.from({ length: exTemplate.sets }, () => ({
+          weight: nextWeight,
+          reps: exTemplate.minReps,
+          done: false
+        }))
+      };
+    } else {
+      // Suggest +1 rep on the lowest-rep set from last session
+      let lowestIdx = 0;
+      prevSets.forEach((s, i) => { if (s.reps < prevSets[lowestIdx].reps) lowestIdx = i; });
+      const nextSets = prevSets.map((s, i) => ({
+        weight: s.weight,
+        reps: i === lowestIdx ? Math.min(exTemplate.maxReps, s.reps + 1) : s.reps,
+        done: false
+      }));
+      const prevSummary = prevSets.map(s => `${s.weight}×${s.reps}`).join(", ");
+      return {
+        id: exTemplate.id,
+        name: exTemplate.name,
+        suggestion: exTemplate.isRun ? `Last: ${prevSets[0].weight}km in ${prevSets[0].reps}m` : `↑ Target +1 rep (Last: ${prevSummary})`,
+        progressed: true,
+        rest: exTemplate.rest,
+        step: exTemplate.step,
+        sets: nextSets
+      };
+    }
+  }
+
+  // =========================================================================
+  // 5. RENDER WORKOUT VIEW
+  // =========================================================================
+  function selectSession(id) {
+    currentSessionId = id;
+    const tpl = TEMPLATES[id];
+    activeDraft = {
+      templateId: id,
+      title: tpl.title,
+      exercises: tpl.exercises.map(buildSuggestedExercise),
+      stretches: STRETCHES.map(() => false)
+    };
+    renderWorkoutView();
+  }
+
+  function renderWorkoutView() {
+    // Render pills
+    const pillsEl = document.getElementById("sessionPills");
+    pillsEl.innerHTML = Object.values(TEMPLATES).map(t =>
+      `<button class="pill-btn ${t.id === currentSessionId ? "active" : ""}" onclick="selectSession('${t.id}')">${t.short}</button>`
+    ).join("");
+
+    const tpl = TEMPLATES[currentSessionId];
+    document.getElementById("sessionTitle").textContent = tpl.title;
+    document.getElementById("sessionNote").textContent = tpl.note;
+    document.getElementById("warmupBox").textContent = tpl.warmup;
+
+    const lastMatching = [...state.workouts].reverse().find(w => w.templateId === currentSessionId);
+    document.getElementById("lastDoneBadge").textContent = lastMatching ? `Last: ${lastMatching.date}` : "Ready";
+
+    const exContainer = document.getElementById("exercisesContainer");
+    exContainer.innerHTML = activeDraft.exercises.map((ex, exIdx) => `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">${ex.name}</div>
+            <div class="card-sub">${ex.suggestion}</div>
+          </div>
+          ${ex.progressed ? `<span class="badge prog">Auto-Target</span>` : ""}
+        </div>
+        ${ex.sets.map((s, setIdx) => `
+          <div class="set-row ${s.done ? "done" : ""}">
+            <div class="set-num">#${setIdx + 1}</div>
+            <div class="stepper">
+              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'weight', -${ex.step})">−</button>
+              <span>${s.weight}${tpl.isRun ? "km" : "kg"}</span>
+              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'weight', ${ex.step})">+</button>
+            </div>
+            <div class="stepper">
+              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'reps', -1)">−</button>
+              <span>${s.reps}${tpl.isRun ? "m" : "r"}</span>
+              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'reps', 1)">+</button>
+            </div>
+            <button class="check-btn" onclick="toggleSetDone(${exIdx}, ${setIdx})">${s.done ? "✓" : "Done"}</button>
+          </div>
+        `).join("")}
+      </div>
+    `).join("");
+
+    const stContainer = document.getElementById("stretchContainer");
+    stContainer.innerHTML = STRETCHES.map((st, idx) => `
+      <label class="stretch-item">
+        <input type="checkbox" ${activeDraft.stretches[idx] ? "checked" : ""} onchange="activeDraft.stretches[${idx}] = this.checked" />
+        <span>${st}</span>
+      </label>
+    `).join("");
+  }
+
+  function adjustSet(exIdx, setIdx, field, delta) {
+    const set = activeDraft.exercises[exIdx].sets[setIdx];
+    const minVal = field === "weight" ? 0 : 1;
+    set[field] = Math.max(minVal, +(set[field] + delta).toFixed(2));
+    renderWorkoutView();
+  }
+
+  function toggleSetDone(exIdx, setIdx) {
+    const ex = activeDraft.exercises[exIdx];
+    const set = ex.sets[setIdx];
+    set.done = !set.done;
+    if (set.done) startTimer(ex.rest);
+    renderWorkoutView();
+  }
+
+  async function finishWorkout() {
+    const today = new Date().toISOString().slice(0, 10);
+    const completedExercises = activeDraft.exercises.map(ex => {
+      const doneSets = ex.sets.filter(s => s.done);
+      return {
+        id: ex.id,
+        name: ex.name,
+        sets: (doneSets.length ? doneSets : ex.sets).map(({ weight, reps }) => ({ weight, reps }))
+      };
+    });
+
+    state.workouts.push({
+      date: today,
+      templateId: activeDraft.templateId,
+      title: activeDraft.title,
+      exercises: completedExercises,
+      stretchesDone: activeDraft.stretches.filter(Boolean).length
+    });
+
+    await saveState();
+    stopTimer();
+    const next = getNextRecommendedSession();
+    alert(`Session saved! Next up in rotation: ${TEMPLATES[next].title}`);
+    selectSession(next);
+    renderProgressTab();
+  }
+
+  // =========================================================================
+  // 6. REST TIMER
+  // =========================================================================
+  function startTimer(sec) {
+    clearInterval(timerInterval);
+    timerSeconds = sec;
+    document.getElementById("timerBar").classList.add("visible");
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      if (timerSeconds <= 0) {
+        stopTimer();
+      } else {
+        updateTimerDisplay();
+      }
+    }, 1000);
+  }
+  function addTimer(sec) { timerSeconds += sec; updateTimerDisplay(); }
+  function stopTimer() {
+    clearInterval(timerInterval);
+    document.getElementById("timerBar").classList.remove("visible");
+  }
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const s = String(timerSeconds % 60).padStart(2, "0");
+    document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+  }
+
+  // =========================================================================
+  // 7. WEIGHT & DEFICIT TRACKING
+  // =========================================================================
+  async function logWeight() {
+    const date = document.getElementById("weightDate").value;
+    const weight = parseFloat(document.getElementById("weightVal").value);
+    const kcal = parseInt(document.getElementById("kcalVal").value, 10) || null;
+    if (!date || isNaN(weight)) return alert("Enter a valid date and weight.");
+
+    const existingIdx = state.weighIns.findIndex(w => w.date === date);
+    if (existingIdx >= 0) {
+      state.weighIns[existingIdx] = { date, weight, kcal };
+    } else {
+      state.weighIns.push({ date, weight, kcal });
+    }
+    state.weighIns.sort((a, b) => a.date.localeCompare(b.date));
+    await saveState();
+    renderWeightTab();
+  }
+
+  function getExpectedWeightForDate(dateStr) {
+    const { startDate, startWeight, dailyDeficit, goalWeight } = state.settings;
+    const msPerDay = 86400000;
+    const daysElapsed = Math.max(0, (new Date(dateStr) - new Date(startDate)) / msPerDay);
+    // ~7700 kcal per kg of fat mass
+    const expectedLossKg = (daysElapsed * dailyDeficit) / 7700;
+    return Math.max(goalWeight, +(startWeight - expectedLossKg).toFixed(2));
+  }
+
+  function renderWeightTab() {
+    const list = state.weighIns;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const expectedToday = getExpectedWeightForDate(todayStr);
+
+    // 7-day rolling average
+    const recent = list.slice(-7);
+    const avg7 = recent.length
+      ? +(recent.reduce((sum, x) => sum + x.weight, 0) / recent.length).toFixed(2)
+      : state.settings.startWeight;
+    const diff = +(avg7 - expectedToday).toFixed(2);
+
+    document.getElementById("statCurrent").textContent = avg7.toFixed(1);
+    document.getElementById("statExpected").textContent = expectedToday.toFixed(1);
+    const diffEl = document.getElementById("statDiff");
+    diffEl.textContent = (diff > 0 ? "+" : "") + diff.toFixed(1) + " kg";
+    diffEl.style.color = diff <= 0.3 ? "var(--green)" : "var(--amber)";
+
+    // Build chart labels from startDate through latest weigh-in + 14 days
+    const labels = [];
+    const startMs = new Date(state.settings.startDate).getTime();
+    const endDateStr = list.length && list[list.length - 1].date > todayStr ? list[list.length - 1].date : todayStr;
+    const endMs = new Date(endDateStr).getTime() + 14 * 86400000;
+    for (let t = startMs; t <= endMs; t += 86400000) {
+      labels.push(new Date(t).toISOString().slice(0, 10));
+    }
+
+    const weightMap = Object.fromEntries(list.map(w => [w.date, w.weight]));
+    const actualSeries = labels.map(d => weightMap[d] ?? null);
+    const expectedSeries = labels.map(d => getExpectedWeightForDate(d));
+
+    // Rolling 7d series
+    const rollingSeries = labels.map((_, idx) => {
+      const slice = actualSeries.slice(Math.max(0, idx - 6), idx + 1).filter(v => v !== null);
+      return slice.length ? +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2) : null;
+    });
+
+    const ctx = document.getElementById("weightChart").getContext("2d");
+    if (weightChartInstance) weightChartInstance.destroy();
+    weightChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels.map(d => d.slice(5)),
+        datasets: [
+          {
+            label: "Expected Loss (Deficit)",
+            data: expectedSeries,
+            borderColor: "#38bdf8",
+            borderDash: [5, 5],
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.1
+          },
+          {
+            label: "7-Day Avg (kg)",
+            data: rollingSeries,
+            borderColor: "#22c55e",
+            borderWidth: 2.5,
+            pointRadius: 0,
+            spanGaps: true,
+            tension: 0.25
+          },
+          {
+            label: "Morning Scale",
+            data: actualSeries,
+            borderColor: "rgba(248,250,252,0.4)",
+            backgroundColor: "#f8fafc",
+            pointRadius: 3.5,
+            showLine: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "rgba(51,65,85,0.4)" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.4)" } }
+        }
+      }
+    });
+
+    document.getElementById("weightHistoryList").innerHTML = [...list].reverse().slice(0, 10).map(w =>
+      `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+        <span>${w.date}</span>
+        <strong style="color:var(--text);">${w.weight.toFixed(1)} kg ${w.kcal ? `(${w.kcal} kcal)` : ""}</strong>
+      </div>`
+    ).join("");
+  }
+
+  // =========================================================================
+  // 8. STRENGTH PROGRESSION CHARTS & LOGS
+  // =========================================================================
+  function populateLiftDropdown() {
+    const sel = document.getElementById("liftSelect");
+    const allExercises = [];
+    Object.values(TEMPLATES).forEach(t => {
+      if (!t.isRun) t.exercises.forEach(e => allExercises.push(e));
+    });
+    sel.innerHTML = allExercises.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+  }
+
+  function renderStrengthChart() {
+    const liftId = document.getElementById("liftSelect").value;
+    const points = [];
+    state.workouts.forEach(w => {
+      const ex = w.exercises.find(e => e.id === liftId);
+      if (ex && ex.sets.length) {
+        // Epley Est. 1RM on best set
+        const best1RM = Math.max(...ex.sets.map(s => s.weight * (1 + s.reps / 30)));
+        const topWeight = Math.max(...ex.sets.map(s => s.weight));
+        points.push({ date: w.date.slice(5), est1RM: +best1RM.toFixed(1), topWeight });
+      }
+    });
+
+    const ctx = document.getElementById("strengthChart").getContext("2d");
+    if (strengthChartInstance) strengthChartInstance.destroy();
+    strengthChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: points.length ? points.map(p => p.date) : ["No data yet"],
+        datasets: [
+          {
+            label: "Est. 1RM (kg)",
+            data: points.map(p => p.est1RM),
+            borderColor: "#22c55e",
+            backgroundColor: "rgba(34,197,94,0.15)",
+            fill: true,
+            tension: 0.2
+          },
+          {
+            label: "Top Set Weight (kg)",
+            data: points.map(p => p.topWeight),
+            borderColor: "#38bdf8",
+            borderDash: [4, 4],
+            tension: 0.2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.4)" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(51,65,85,0.4)" } }
+        }
+      }
+    });
+  }
+
+  function renderProgressTab() {
+    document.getElementById("totalSessionsCount").textContent = `${state.workouts.length} sessions logged`;
+    document.getElementById("workoutHistoryList").innerHTML = [...state.workouts].reverse().slice(0, 12).map(w => {
+      const summary = w.exercises.map(ex => {
+        const setsStr = ex.sets.map(s => `${s.weight}×${s.reps}`).join(", ");
+        return `${ex.name.split("(")[0].trim()}: ${setsStr}`;
+      }).join(" • ");
+      return `<div style="padding:9px 0; border-bottom:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:3px;">
+          <span>${w.title}</span>
+          <span style="color:var(--accent);">${w.date}</span>
+        </div>
+        <div style="color:var(--muted); font-size:12px;">${summary}</div>
+      </div>`;
+    }).join("") || `<div style="color:var(--muted);">Complete your first session in the Train tab to see logs here.</div>`;
+    renderStrengthChart();
+  }
+
+  // =========================================================================
+  // 9. SETTINGS, JSON BACKUP & FIREBASE AUTH
+  // =========================================================================
+  async function updateSettings() {
+    state.settings.startDate = document.getElementById("cfgStartDate").value;
+    state.settings.startWeight = parseFloat(document.getElementById("cfgStartWeight").value) || 83.5;
+    state.settings.goalDate = document.getElementById("cfgGoalDate").value;
+    state.settings.goalWeight = parseFloat(document.getElementById("cfgGoalWeight").value) || 73.0;
+    state.settings.dailyDeficit = parseInt(document.getElementById("deficitInput").value, 10) || 500;
+    await saveState();
+    renderWeightTab();
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `training-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        state = JSON.parse(e.target.result);
+        await saveState();
+        initUI();
+        alert("Backup imported successfully!");
+      } catch (err) {
+        alert("Invalid JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  async function firebaseSignIn() {
+    if (!auth) return alert("Paste your FIREBASE_CONFIG keys into index.html first.");
+    const email = document.getElementById("authEmail").value.trim();
+    const pass = document.getElementById("authPass").value;
+    try {
+      await auth.signInWithEmailAndPassword(email, pass);
+    } catch (err) {
+      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+        await auth.createUserWithEmailAndPassword(email, pass);
+      } else {
+        alert(err.message);
+      }
+    }
+  }
+
+  function firebaseSignOut() {
+    if (auth) auth.signOut();
+  }
+
+  if (auth) {
+    auth.onAuthStateChanged(async user => {
+      currentUser = user;
+      if (user) {
+        document.getElementById("authForm").style.display = "none";
+        document.getElementById("authSignedIn").style.display = "block";
+        document.getElementById("userEmailDisplay").textContent = `Signed in as ${user.email}`;
+        setSyncBadge("Loading Cloud...", true);
+        const doc = await db.collection("users").doc(user.uid).get();
+        if (doc.exists) {
+          state = doc.data();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          initUI();
+        } else {
+          await saveState();
+        }
+        setSyncBadge("Cloud Synced", true);
+      } else {
+        document.getElementById("authForm").style.display = "block";
+        document.getElementById("authSignedIn").style.display = "none";
+        setSyncBadge("Local Storage", false);
+      }
+    });
+  }
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll(".tab-view").forEach(el => el.classList.remove("active"));
+    document.getElementById(`tab-${tabName}`).classList.add("active");
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (tabName === "weight") renderWeightTab();
+    if (tabName === "progress") renderProgressTab();
+  }
+
+  function initUI() {
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById("weightDate").value = today;
+    document.getElementById("cfgStartDate").value = state.settings.startDate;
+    document.getElementById("cfgStartWeight").value = state.settings.startWeight;
+    document.getElementById("cfgGoalDate").value = state.settings.goalDate;
+    document.getElementById("cfgGoalWeight").value = state.settings.goalWeight;
+    document.getElementById("deficitInput").value = state.settings.dailyDeficit;
+    populateLiftDropdown();
+    selectSession(getNextRecommendedSession());
+    renderWeightTab();
+    renderProgressTab();
+  }
+
+  initUI();
+</script>
+</body>
+</html>
