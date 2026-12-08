@@ -964,16 +964,24 @@
     }
 
     try {
+      const anySetDone = activeDraft.slots.some(slot => slot.active.sets.some(s => s.done));
+      if (!anySetDone) {
+        const logAll = confirm("No sets were marked Done. Save all planned sets as completed anyway?");
+        if (!logAll) return;
+      }
+
       const today = new Date().toISOString().slice(0, 10);
-      const completedExercises = activeDraft.slots.map(slot => {
-        const ex = slot.active;
-        const doneSets = ex.sets.filter(s => s.done);
-        return {
-          id: ex.id,
-          name: ex.name,
-          sets: (doneSets.length ? doneSets : ex.sets).map(({ weight, reps }) => ({ weight, reps }))
-        };
-      });
+      const completedExercises = activeDraft.slots
+        .map(slot => {
+          const ex = slot.active;
+          const setsToSave = anySetDone ? ex.sets.filter(s => s.done) : ex.sets;
+          return {
+            id: ex.id,
+            name: ex.name,
+            sets: setsToSave.map(({ weight, reps }) => ({ weight, reps }))
+          };
+        })
+        .filter(ex => ex.sets.length > 0);
 
       state.workouts.push({
         date: today,
