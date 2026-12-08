@@ -72,6 +72,13 @@
     }
     .card-title { font-size: 16px; font-weight: 700; margin: 0; }
     .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
     .badge {
       font-size: 11px;
       font-weight: 600;
@@ -82,6 +89,21 @@
       white-space: nowrap;
     }
     .badge.prog { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .swap-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .swap-btn.alt-active {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+    }
 
     /* Session Selector Pills */
     .session-pills {
@@ -175,6 +197,11 @@
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
     .btn-secondary {
       width: 100%;
@@ -187,6 +214,17 @@
       font-weight: 600;
       cursor: pointer;
       margin-top: 8px;
+    }
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--red);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
     }
     .input-row {
       display: grid;
@@ -328,7 +366,7 @@
       <div id="stretchContainer"></div>
     </div>
 
-    <button class="btn-primary" onclick="finishWorkout()">Finish &amp; Save Session</button>
+    <button id="finishWorkoutBtn" class="btn-primary" onclick="finishWorkout()">Finish &amp; Save Session</button>
   </section>
 
   <!-- TAB 2: WEIGHT & DEFICIT -->
@@ -347,7 +385,7 @@
         </div>
         <div>
           <label>Morning Weight (kg)</label>
-          <input type="number" step="0.1" id="weightVal" placeholder="83.5" />
+          <input type="number" step="0.1" id="weightVal" placeholder="84.5" />
         </div>
       </div>
       <div class="input-row">
@@ -360,7 +398,7 @@
           <input type="number" id="deficitInput" value="500" onchange="updateSettings()" />
         </div>
       </div>
-      <button class="btn-primary" onclick="logWeight()">Save Weigh-In</button>
+      <button id="saveWeightBtn" class="btn-primary" onclick="logWeight()">Save Weigh-In</button>
     </div>
 
     <div class="card">
@@ -418,11 +456,11 @@
       <div class="input-row">
         <div>
           <label>Start Date</label>
-          <input type="date" id="cfgStartDate" value="2026-12-07" onchange="updateSettings()" />
+          <input type="date" id="cfgStartDate" value="2026-12-08" onchange="updateSettings()" />
         </div>
         <div>
           <label>Start Weight (kg)</label>
-          <input type="number" step="0.1" id="cfgStartWeight" value="83.5" onchange="updateSettings()" />
+          <input type="number" step="0.1" id="cfgStartWeight" value="84.5" onchange="updateSettings()" />
         </div>
       </div>
       <div class="input-row">
@@ -438,9 +476,9 @@
     </div>
 
     <div class="card">
-      <div class="card-title" style="margin-bottom:6px;">Firebase Cloud Sync (Optional)</div>
+      <div class="card-title" style="margin-bottom:6px;">Firebase Cloud Sync</div>
       <div class="card-sub" style="margin-bottom:10px;">
-        Sign in with your Firebase Email/Password account to sync automatically across devices.
+        Sign in with your tracker email and password to sync across devices.
       </div>
       <div id="authForm">
         <div class="input-row">
@@ -490,14 +528,13 @@
   <button onclick="switchTab('settings', this)"><span class="ico">⚙️</span>Setup</button>
 </nav>
 
-<!-- FIREBASE SDK (Compat for single-file simplicity) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
   // =========================================================================
-  // 1. OPTIONAL FIREBASE CONFIG: Paste your keys from Firebase Console here
+  // 1. FIREBASE CONFIG (Pre-filled for training-tracker-98188)
   // =========================================================================
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyB4D8rhob6RzXcFpqCAhSJfC2TE_VMbM6Q",
@@ -516,7 +553,7 @@
   }
 
   // =========================================================================
-  // 2. TRAINING PROTOCOL TEMPLATES (Pre-loaded from your baselines)
+  // 2. TRAINING PROTOCOL TEMPLATES (WITH CROWD-PROOF ALTERNATIVES)
   // =========================================================================
   const TEMPLATES = {
     A: {
@@ -526,11 +563,39 @@
       note: "Heavy horizontal push + weighted pull + unilateral legs",
       warmup: "3–5 min bike/row + Bench ramp: 20kg×8 → 40kg×5 → 55kg×3 → 65kg×1. Pre-workout: 30–50g carbs + pinch of salt.",
       exercises: [
-        { id: "bench_heavy", name: "Bench Press (Penkki)", sets: 3, minReps: 5, maxReps: 7, defaultWeight: 70, step: 2.5, rest: 150 },
-        { id: "pullup_weighted", name: "Weighted Pull-Ups (+kg)", sets: 3, minReps: 4, maxReps: 6, defaultWeight: 10, step: 2.5, rest: 150 },
-        { id: "bulgarian", name: "Bulgarian Split Squats (per hand)", sets: 3, minReps: 6, maxReps: 8, defaultWeight: 14, step: 2, rest: 120 },
-        { id: "lat_raise_a", name: "Lateral Raises (per hand)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 7, step: 1, rest: 75 },
-        { id: "abs_machine_a", name: "Ab Machine (Vatsat, laite)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75 }
+        {
+          id: "bench_heavy", name: "Bench Press (Penkki)", sets: 3, minReps: 5, maxReps: 7, defaultWeight: 70, step: 2.5, rest: 150,
+          alternatives: [
+            { id: "bench_db_flat", name: "Flat DB Bench Press (per hand)", sets: 3, minReps: 6, maxReps: 10, defaultWeight: 26, step: 2, rest: 120 },
+            { id: "pushups_weighted", name: "Push-Ups / Weighted (+kg)", sets: 3, minReps: 10, maxReps: 20, defaultWeight: 0, step: 2.5, rest: 90 }
+          ]
+        },
+        {
+          id: "pullup_weighted", name: "Weighted Pull-Ups (+kg)", sets: 3, minReps: 4, maxReps: 6, defaultWeight: 10, step: 2.5, rest: 150,
+          alternatives: [
+            { id: "pullup_bw", name: "Bodyweight Pull-Ups (0 = BW)", sets: 3, minReps: 6, maxReps: 10, defaultWeight: 0, step: 2.5, rest: 120 },
+            { id: "lat_pulldown", name: "Lat Pulldown (Ylätalja)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 60, step: 5, rest: 120 }
+          ]
+        },
+        {
+          id: "bulgarian", name: "Bulgarian Split Squats (per hand)", sets: 3, minReps: 6, maxReps: 8, defaultWeight: 14, step: 2, rest: 120,
+          alternatives: [
+            { id: "leg_press", name: "Leg Press (Jalkaprässi)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 120, step: 10, rest: 120 },
+            { id: "goblet_squat", name: "Goblet Squat (DB / KB)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 22, step: 2, rest: 120 }
+          ]
+        },
+        {
+          id: "lat_raise_a", name: "Lateral Raises (per hand)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 7, step: 1, rest: 75,
+          alternatives: [
+            { id: "lat_raise_cable", name: "Cable Lateral Raises", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 5, step: 1.25, rest: 75 }
+          ]
+        },
+        {
+          id: "abs_machine_a", name: "Ab Machine (Vatsat, laite)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75,
+          alternatives: [
+            { id: "hanging_knee_raise", name: "Hanging Knee / Leg Raises (0 = BW)", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 0, step: 2.5, rest: 75 }
+          ]
+        }
       ]
     },
     R1: {
@@ -541,7 +606,7 @@
       warmup: "5 min brisk walk + dynamic leg swings. Keep effort conversational to build aerobic efficiency.",
       isRun: true,
       exercises: [
-        { id: "run_steady", name: "Steady Run (Weight=km, Reps=min)", sets: 1, minReps: 35, maxReps: 50, defaultWeight: 7.0, step: 0.5, rest: 60 }
+        { id: "run_steady", name: "Steady Run (Weight=km, Reps=min)", sets: 1, minReps: 35, maxReps: 50, defaultWeight: 7.0, step: 0.5, rest: 60, isRun: true }
       ]
     },
     B: {
@@ -551,11 +616,38 @@
       note: "Posterior chain progression + chest-supported posture work",
       warmup: "3 min jog + Deadlift ramp: 40kg×6 → 60kg×4 → 75kg×2. Reset every rep cleanly on the floor.",
       exercises: [
-        { id: "deadlift", name: "Deadlift (Maastaveto)", sets: 3, minReps: 5, maxReps: 6, defaultWeight: 85, step: 5, rest: 180 },
-        { id: "incline_db", name: "Incline DB Press (per hand)", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 20, step: 2, rest: 120 },
-        { id: "row_supported", name: "Chest-Supported / DB Row", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 30, step: 2.5, rest: 90 },
-        { id: "facepulls", name: "Facepulls (1s squeeze)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 35, step: 2.5, rest: 75 },
-        { id: "ez_curl", name: "EZ-Bar Bicep Curls", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 25, step: 2.5, rest: 75 }
+        {
+          id: "deadlift", name: "Deadlift (Maastaveto)", sets: 3, minReps: 5, maxReps: 6, defaultWeight: 85, step: 5, rest: 180,
+          alternatives: [
+            { id: "rdl_barbell", name: "Romanian Deadlift (RDL)", sets: 3, minReps: 6, maxReps: 8, defaultWeight: 70, step: 5, rest: 150 },
+            { id: "back_ext_weighted", name: "Weighted Back Extensions (+kg)", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 10, step: 2.5, rest: 90 }
+          ]
+        },
+        {
+          id: "incline_db", name: "Incline DB Press (per hand)", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 20, step: 2, rest: 120,
+          alternatives: [
+            { id: "incline_bb", name: "Incline Barbell Bench Press", sets: 3, minReps: 6, maxReps: 10, defaultWeight: 55, step: 2.5, rest: 120 },
+            { id: "pushups_weighted", name: "Push-Ups / Weighted (+kg)", sets: 3, minReps: 10, maxReps: 20, defaultWeight: 0, step: 2.5, rest: 90 }
+          ]
+        },
+        {
+          id: "row_supported", name: "Chest-Supported / DB Row", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 30, step: 2.5, rest: 90,
+          alternatives: [
+            { id: "seated_cable_row", name: "Seated Cable Row (Alatalja)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 55, step: 5, rest: 90 }
+          ]
+        },
+        {
+          id: "facepulls", name: "Facepulls (1s squeeze)", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 35, step: 2.5, rest: 75,
+          alternatives: [
+            { id: "rear_delt_fly", name: "Reverse Pec Deck / DB Rear Delt Fly", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 8, step: 1, rest: 75 }
+          ]
+        },
+        {
+          id: "ez_curl", name: "EZ-Bar Bicep Curls", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 25, step: 2.5, rest: 75,
+          alternatives: [
+            { id: "db_curl_alt", name: "Alternating DB Bicep Curls (per hand)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 12, step: 2, rest: 75 }
+          ]
+        }
       ]
     },
     C: {
@@ -565,12 +657,44 @@
       note: "Upper hypertrophy, overhead shoulder strength & arms",
       warmup: "3 min row + band pull-aparts + 4 easy bodyweight pull-ups.",
       exercises: [
-        { id: "pullup_bw", name: "Bodyweight Pull-Ups (0 = BW)", sets: 4, minReps: 6, maxReps: 10, defaultWeight: 0, step: 2.5, rest: 120 },
-        { id: "bench_vol", name: "Bench Press (Volume 2s down)", sets: 3, minReps: 7, maxReps: 9, defaultWeight: 62.5, step: 2.5, rest: 120 },
-        { id: "ohp_db", name: "Seated DB Overhead Press", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 16, step: 2, rest: 120 },
-        { id: "tricep_pd", name: "Tricep Pushdowns", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 27.5, step: 2.5, rest: 75 },
-        { id: "hammer_curl", name: "Hammer Curls (per hand)", sets: 3, minReps: 10, maxReps: 12, defaultWeight: 12.5, step: 2.5, rest: 75 },
-        { id: "abs_machine_c", name: "Ab Machine / Hanging Knee Raises", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75 }
+        {
+          id: "pullup_bw", name: "Bodyweight Pull-Ups (0 = BW)", sets: 4, minReps: 6, maxReps: 10, defaultWeight: 0, step: 2.5, rest: 120,
+          alternatives: [
+            { id: "pullup_weighted", name: "Weighted Pull-Ups (+kg)", sets: 4, minReps: 4, maxReps: 6, defaultWeight: 10, step: 2.5, rest: 150 },
+            { id: "lat_pulldown", name: "Lat Pulldown (Ylätalja)", sets: 4, minReps: 8, maxReps: 12, defaultWeight: 60, step: 5, rest: 120 }
+          ]
+        },
+        {
+          id: "bench_vol", name: "Bench Press (Volume 2s down)", sets: 3, minReps: 7, maxReps: 9, defaultWeight: 62.5, step: 2.5, rest: 120,
+          alternatives: [
+            { id: "bench_db_flat", name: "Flat DB Bench Press (per hand)", sets: 3, minReps: 8, maxReps: 12, defaultWeight: 24, step: 2, rest: 120 },
+            { id: "pushups_weighted", name: "Push-Ups / Weighted (+kg)", sets: 3, minReps: 12, maxReps: 20, defaultWeight: 0, step: 2.5, rest: 90 }
+          ]
+        },
+        {
+          id: "ohp_db", name: "Seated DB Overhead Press", sets: 3, minReps: 8, maxReps: 10, defaultWeight: 16, step: 2, rest: 120,
+          alternatives: [
+            { id: "ohp_bb", name: "Standing Barbell Overhead Press", sets: 3, minReps: 6, maxReps: 8, defaultWeight: 40, step: 2.5, rest: 120 }
+          ]
+        },
+        {
+          id: "tricep_pd", name: "Tricep Pushdowns", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 27.5, step: 2.5, rest: 75,
+          alternatives: [
+            { id: "overhead_tri_ext", name: "Overhead Cable / DB Tricep Extension", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 20, step: 2.5, rest: 75 }
+          ]
+        },
+        {
+          id: "hammer_curl", name: "Hammer Curls (per hand)", sets: 3, minReps: 10, maxReps: 12, defaultWeight: 12.5, step: 2.5, rest: 75,
+          alternatives: [
+            { id: "cable_rope_curl", name: "Cable Rope Hammer Curls", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 25, step: 2.5, rest: 75 }
+          ]
+        },
+        {
+          id: "abs_machine_c", name: "Ab Machine / Hanging Knee Raises", sets: 3, minReps: 12, maxReps: 15, defaultWeight: 60, step: 5, rest: 75,
+          alternatives: [
+            { id: "hanging_knee_raise", name: "Hanging Knee / Leg Raises (0 = BW)", sets: 3, minReps: 10, maxReps: 15, defaultWeight: 0, step: 2.5, rest: 75 }
+          ]
+        }
       ]
     },
     R2: {
@@ -581,7 +705,7 @@
       warmup: "5 min walk/jog + ankle mobility. Keep legs fresh for Monday split squats.",
       isRun: true,
       exercises: [
-        { id: "run_strides", name: "Run + Strides (Weight=km, Reps=min)", sets: 1, minReps: 30, maxReps: 45, defaultWeight: 6.0, step: 0.5, rest: 60 }
+        { id: "run_strides", name: "Run + Strides (Weight=km, Reps=min)", sets: 1, minReps: 30, maxReps: 45, defaultWeight: 6.0, step: 0.5, rest: 60, isRun: true }
       ]
     }
   };
@@ -601,6 +725,8 @@
   let state = loadState();
   let currentSessionId = getNextRecommendedSession();
   let activeDraft = null;
+  let isSavingWorkout = false;
+  let isSavingWeight = false;
   let timerInterval = null;
   let timerSeconds = 0;
   let weightChartInstance = null;
@@ -613,14 +739,14 @@
     }
     return {
       settings: {
-        startDate: "2026-12-07",
-        startWeight: 83.5,
+        startDate: "2026-12-08",
+        startWeight: 84.5,
         goalDate: "2027-06-20",
         goalWeight: 73.0,
         dailyDeficit: 500
       },
       weighIns: [
-        { date: "2026-12-07", weight: 83.5, kcal: 1900 }
+        { date: "2026-12-08", weight: 84.5, kcal: 1900 }
       ],
       workouts: []
     };
@@ -631,7 +757,7 @@
     if (db && currentUser) {
       try {
         await db.collection("users").doc(currentUser.uid).set(state);
-        setSyncBadge("Synced to Cloud", true);
+        setSyncBadge("Cloud Synced", true);
       } catch (err) {
         setSyncBadge("Sync Error (Saved Locally)", false);
       }
@@ -656,7 +782,6 @@
   }
 
   function buildSuggestedExercise(exTemplate) {
-    // Find most recent completed log containing this exercise
     let lastEx = null;
     for (let i = state.workouts.length - 1; i >= 0; i--) {
       const found = state.workouts[i].exercises.find(e => e.id === exTemplate.id);
@@ -702,14 +827,16 @@
         }))
       };
     } else {
-      // Suggest +1 rep on the lowest-rep set from last session
       let lowestIdx = 0;
       prevSets.forEach((s, i) => { if (s.reps < prevSets[lowestIdx].reps) lowestIdx = i; });
-      const nextSets = prevSets.map((s, i) => ({
-        weight: s.weight,
-        reps: i === lowestIdx ? Math.min(exTemplate.maxReps, s.reps + 1) : s.reps,
-        done: false
-      }));
+      const nextSets = Array.from({ length: exTemplate.sets }, (_, i) => {
+        const ref = prevSets[Math.min(i, prevSets.length - 1)];
+        return {
+          weight: ref.weight,
+          reps: i === lowestIdx ? Math.min(exTemplate.maxReps, ref.reps + 1) : ref.reps,
+          done: false
+        };
+      });
       const prevSummary = prevSets.map(s => `${s.weight}×${s.reps}`).join(", ");
       return {
         id: exTemplate.id,
@@ -724,7 +851,7 @@
   }
 
   // =========================================================================
-  // 5. RENDER WORKOUT VIEW
+  // 5. RENDER WORKOUT VIEW & EXERCISE ALTERNATIVE SWITCHER
   // =========================================================================
   function selectSession(id) {
     currentSessionId = id;
@@ -732,14 +859,28 @@
     activeDraft = {
       templateId: id,
       title: tpl.title,
-      exercises: tpl.exercises.map(buildSuggestedExercise),
+      slots: tpl.exercises.map(ex => {
+        const variants = [ex, ...(ex.alternatives || [])];
+        return {
+          variants,
+          variantIdx: 0,
+          active: buildSuggestedExercise(variants[0])
+        };
+      }),
       stretches: STRETCHES.map(() => false)
     };
     renderWorkoutView();
   }
 
+  function cycleExerciseVariant(slotIdx) {
+    const slot = activeDraft.slots[slotIdx];
+    if (slot.variants.length <= 1) return;
+    slot.variantIdx = (slot.variantIdx + 1) % slot.variants.length;
+    slot.active = buildSuggestedExercise(slot.variants[slot.variantIdx]);
+    renderWorkoutView();
+  }
+
   function renderWorkoutView() {
-    // Render pills
     const pillsEl = document.getElementById("sessionPills");
     pillsEl.innerHTML = Object.values(TEMPLATES).map(t =>
       `<button class="pill-btn ${t.id === currentSessionId ? "active" : ""}" onclick="selectSession('${t.id}')">${t.short}</button>`
@@ -751,36 +892,43 @@
     document.getElementById("warmupBox").textContent = tpl.warmup;
 
     const lastMatching = [...state.workouts].reverse().find(w => w.templateId === currentSessionId);
-    document.getElementById("lastDoneBadge").textContent = lastMatching ? `Last: ${lastMatching.date}` : "Ready";
+    document.getElementById("lastDoneBadge").textContent = lastMatching ? `Last: ${lastMatching.date}` : "First Session";
 
     const exContainer = document.getElementById("exercisesContainer");
-    exContainer.innerHTML = activeDraft.exercises.map((ex, exIdx) => `
+    exContainer.innerHTML = activeDraft.slots.map((slot, slotIdx) => {
+      const ex = slot.active;
+      const hasAlts = slot.variants.length > 1;
+      const isAlt = slot.variantIdx > 0;
+      return `
       <div class="card">
         <div class="card-header">
           <div>
             <div class="card-title">${ex.name}</div>
             <div class="card-sub">${ex.suggestion}</div>
           </div>
-          ${ex.progressed ? `<span class="badge prog">Auto-Target</span>` : ""}
+          <div class="header-actions">
+            ${hasAlts ? `<button class="swap-btn ${isAlt ? "alt-active" : ""}" onclick="cycleExerciseVariant(${slotIdx})">⇄ ${isAlt ? `Alt (${slot.variantIdx}/${slot.variants.length - 1})` : "Swap"}</button>` : ""}
+            ${ex.progressed ? `<span class="badge prog">Auto-Target</span>` : ""}
+          </div>
         </div>
         ${ex.sets.map((s, setIdx) => `
           <div class="set-row ${s.done ? "done" : ""}">
             <div class="set-num">#${setIdx + 1}</div>
             <div class="stepper">
-              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'weight', -${ex.step})">−</button>
+              <button onclick="adjustSet(${slotIdx}, ${setIdx}, 'weight', -${ex.step})">−</button>
               <span>${s.weight}${tpl.isRun ? "km" : "kg"}</span>
-              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'weight', ${ex.step})">+</button>
+              <button onclick="adjustSet(${slotIdx}, ${setIdx}, 'weight', ${ex.step})">+</button>
             </div>
             <div class="stepper">
-              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'reps', -1)">−</button>
+              <button onclick="adjustSet(${slotIdx}, ${setIdx}, 'reps', -1)">−</button>
               <span>${s.reps}${tpl.isRun ? "m" : "r"}</span>
-              <button onclick="adjustSet(${exIdx}, ${setIdx}, 'reps', 1)">+</button>
+              <button onclick="adjustSet(${slotIdx}, ${setIdx}, 'reps', 1)">+</button>
             </div>
-            <button class="check-btn" onclick="toggleSetDone(${exIdx}, ${setIdx})">${s.done ? "✓" : "Done"}</button>
+            <button class="check-btn" onclick="toggleSetDone(${slotIdx}, ${setIdx})">${s.done ? "✓" : "Done"}</button>
           </div>
         `).join("")}
       </div>
-    `).join("");
+    `}).join("");
 
     const stContainer = document.getElementById("stretchContainer");
     stContainer.innerHTML = STRETCHES.map((st, idx) => `
@@ -791,15 +939,15 @@
     `).join("");
   }
 
-  function adjustSet(exIdx, setIdx, field, delta) {
-    const set = activeDraft.exercises[exIdx].sets[setIdx];
+  function adjustSet(slotIdx, setIdx, field, delta) {
+    const set = activeDraft.slots[slotIdx].active.sets[setIdx];
     const minVal = field === "weight" ? 0 : 1;
     set[field] = Math.max(minVal, +(set[field] + delta).toFixed(2));
     renderWorkoutView();
   }
 
-  function toggleSetDone(exIdx, setIdx) {
-    const ex = activeDraft.exercises[exIdx];
+  function toggleSetDone(slotIdx, setIdx) {
+    const ex = activeDraft.slots[slotIdx].active;
     const set = ex.sets[setIdx];
     set.done = !set.done;
     if (set.done) startTimer(ex.rest);
@@ -807,30 +955,47 @@
   }
 
   async function finishWorkout() {
-    const today = new Date().toISOString().slice(0, 10);
-    const completedExercises = activeDraft.exercises.map(ex => {
-      const doneSets = ex.sets.filter(s => s.done);
-      return {
-        id: ex.id,
-        name: ex.name,
-        sets: (doneSets.length ? doneSets : ex.sets).map(({ weight, reps }) => ({ weight, reps }))
-      };
-    });
+    if (isSavingWorkout) return;
+    isSavingWorkout = true;
+    const btn = document.getElementById("finishWorkoutBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Saving Session...";
+    }
 
-    state.workouts.push({
-      date: today,
-      templateId: activeDraft.templateId,
-      title: activeDraft.title,
-      exercises: completedExercises,
-      stretchesDone: activeDraft.stretches.filter(Boolean).length
-    });
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const completedExercises = activeDraft.slots.map(slot => {
+        const ex = slot.active;
+        const doneSets = ex.sets.filter(s => s.done);
+        return {
+          id: ex.id,
+          name: ex.name,
+          sets: (doneSets.length ? doneSets : ex.sets).map(({ weight, reps }) => ({ weight, reps }))
+        };
+      });
 
-    await saveState();
-    stopTimer();
-    const next = getNextRecommendedSession();
-    alert(`Session saved! Next up in rotation: ${TEMPLATES[next].title}`);
-    selectSession(next);
-    renderProgressTab();
+      state.workouts.push({
+        date: today,
+        templateId: activeDraft.templateId,
+        title: activeDraft.title,
+        exercises: completedExercises,
+        stretchesDone: activeDraft.stretches.filter(Boolean).length
+      });
+
+      await saveState();
+      stopTimer();
+      const next = getNextRecommendedSession();
+      alert(`Session saved! Next up in rotation: ${TEMPLATES[next].title}`);
+      selectSession(next);
+      renderProgressTab();
+    } finally {
+      isSavingWorkout = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Finish & Save Session";
+      }
+    }
   }
 
   // =========================================================================
@@ -865,18 +1030,41 @@
   // 7. WEIGHT & DEFICIT TRACKING
   // =========================================================================
   async function logWeight() {
+    if (isSavingWeight) return;
     const date = document.getElementById("weightDate").value;
     const weight = parseFloat(document.getElementById("weightVal").value);
     const kcal = parseInt(document.getElementById("kcalVal").value, 10) || null;
     if (!date || isNaN(weight)) return alert("Enter a valid date and weight.");
 
-    const existingIdx = state.weighIns.findIndex(w => w.date === date);
-    if (existingIdx >= 0) {
-      state.weighIns[existingIdx] = { date, weight, kcal };
-    } else {
-      state.weighIns.push({ date, weight, kcal });
+    isSavingWeight = true;
+    const btn = document.getElementById("saveWeightBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Saving...";
     }
-    state.weighIns.sort((a, b) => a.date.localeCompare(b.date));
+
+    try {
+      const existingIdx = state.weighIns.findIndex(w => w.date === date);
+      if (existingIdx >= 0) {
+        state.weighIns[existingIdx] = { date, weight, kcal };
+      } else {
+        state.weighIns.push({ date, weight, kcal });
+      }
+      state.weighIns.sort((a, b) => a.date.localeCompare(b.date));
+      await saveState();
+      renderWeightTab();
+    } finally {
+      isSavingWeight = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Save Weigh-In";
+      }
+    }
+  }
+
+  async function deleteWeight(date) {
+    if (!confirm(`Delete weigh-in for ${date}?`)) return;
+    state.weighIns = state.weighIns.filter(w => w.date !== date);
     await saveState();
     renderWeightTab();
   }
@@ -885,7 +1073,6 @@
     const { startDate, startWeight, dailyDeficit, goalWeight } = state.settings;
     const msPerDay = 86400000;
     const daysElapsed = Math.max(0, (new Date(dateStr) - new Date(startDate)) / msPerDay);
-    // ~7700 kcal per kg of fat mass
     const expectedLossKg = (daysElapsed * dailyDeficit) / 7700;
     return Math.max(goalWeight, +(startWeight - expectedLossKg).toFixed(2));
   }
@@ -895,7 +1082,6 @@
     const todayStr = new Date().toISOString().slice(0, 10);
     const expectedToday = getExpectedWeightForDate(todayStr);
 
-    // 7-day rolling average
     const recent = list.slice(-7);
     const avg7 = recent.length
       ? +(recent.reduce((sum, x) => sum + x.weight, 0) / recent.length).toFixed(2)
@@ -908,7 +1094,6 @@
     diffEl.textContent = (diff > 0 ? "+" : "") + diff.toFixed(1) + " kg";
     diffEl.style.color = diff <= 0.3 ? "var(--green)" : "var(--amber)";
 
-    // Build chart labels from startDate through latest weigh-in + 14 days
     const labels = [];
     const startMs = new Date(state.settings.startDate).getTime();
     const endDateStr = list.length && list[list.length - 1].date > todayStr ? list[list.length - 1].date : todayStr;
@@ -921,7 +1106,6 @@
     const actualSeries = labels.map(d => weightMap[d] ?? null);
     const expectedSeries = labels.map(d => getExpectedWeightForDate(d));
 
-    // Rolling 7d series
     const rollingSeries = labels.map((_, idx) => {
       const slice = actualSeries.slice(Math.max(0, idx - 6), idx + 1).filter(v => v !== null);
       return slice.length ? +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2) : null;
@@ -972,12 +1156,15 @@
       }
     });
 
-    document.getElementById("weightHistoryList").innerHTML = [...list].reverse().slice(0, 10).map(w =>
-      `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+    document.getElementById("weightHistoryList").innerHTML = [...list].reverse().slice(0, 15).map(w =>
+      `<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border);">
         <span>${w.date}</span>
-        <strong style="color:var(--text);">${w.weight.toFixed(1)} kg ${w.kcal ? `(${w.kcal} kcal)` : ""}</strong>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong style="color:var(--text);">${w.weight.toFixed(1)} kg ${w.kcal ? `(${w.kcal} kcal)` : ""}</strong>
+          <button class="del-btn" onclick="deleteWeight('${w.date}')" aria-label="Delete weigh-in">✕</button>
+        </div>
       </div>`
-    ).join("");
+    ).join("") || `<div>No weigh-ins logged yet.</div>`;
   }
 
   // =========================================================================
@@ -985,9 +1172,19 @@
   // =========================================================================
   function populateLiftDropdown() {
     const sel = document.getElementById("liftSelect");
+    const seen = new Set();
     const allExercises = [];
     Object.values(TEMPLATES).forEach(t => {
-      if (!t.isRun) t.exercises.forEach(e => allExercises.push(e));
+      if (!t.isRun) {
+        t.exercises.forEach(e => {
+          [e, ...(e.alternatives || [])].forEach(variant => {
+            if (!seen.has(variant.id)) {
+              seen.add(variant.id);
+              allExercises.push(variant);
+            }
+          });
+        });
+      }
     });
     sel.innerHTML = allExercises.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
   }
@@ -998,7 +1195,6 @@
     state.workouts.forEach(w => {
       const ex = w.exercises.find(e => e.id === liftId);
       if (ex && ex.sets.length) {
-        // Epley Est. 1RM on best set
         const best1RM = Math.max(...ex.sets.map(s => s.weight * (1 + s.reps / 30)));
         const topWeight = Math.max(...ex.sets.map(s => s.weight));
         points.push({ date: w.date.slice(5), est1RM: +best1RM.toFixed(1), topWeight });
@@ -1040,17 +1236,31 @@
     });
   }
 
+  async function deleteWorkout(idx) {
+    const w = state.workouts[idx];
+    if (!w) return;
+    if (!confirm(`Delete "${w.title}" logged on ${w.date}?`)) return;
+    state.workouts.splice(idx, 1);
+    await saveState();
+    renderProgressTab();
+    selectSession(getNextRecommendedSession());
+  }
+
   function renderProgressTab() {
     document.getElementById("totalSessionsCount").textContent = `${state.workouts.length} sessions logged`;
-    document.getElementById("workoutHistoryList").innerHTML = [...state.workouts].reverse().slice(0, 12).map(w => {
+    const indexed = state.workouts.map((w, idx) => ({ w, idx })).reverse().slice(0, 20);
+    document.getElementById("workoutHistoryList").innerHTML = indexed.map(({ w, idx }) => {
       const summary = w.exercises.map(ex => {
         const setsStr = ex.sets.map(s => `${s.weight}×${s.reps}`).join(", ");
         return `${ex.name.split("(")[0].trim()}: ${setsStr}`;
       }).join(" • ");
       return `<div style="padding:9px 0; border-bottom:1px solid var(--border);">
-        <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:3px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; font-weight:700; margin-bottom:3px;">
           <span>${w.title}</span>
-          <span style="color:var(--accent);">${w.date}</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <span style="color:var(--accent);">${w.date}</span>
+            <button class="del-btn" onclick="deleteWorkout(${idx})" aria-label="Delete session">✕</button>
+          </div>
         </div>
         <div style="color:var(--muted); font-size:12px;">${summary}</div>
       </div>`;
@@ -1063,7 +1273,7 @@
   // =========================================================================
   async function updateSettings() {
     state.settings.startDate = document.getElementById("cfgStartDate").value;
-    state.settings.startWeight = parseFloat(document.getElementById("cfgStartWeight").value) || 83.5;
+    state.settings.startWeight = parseFloat(document.getElementById("cfgStartWeight").value) || 84.5;
     state.settings.goalDate = document.getElementById("cfgGoalDate").value;
     state.settings.goalWeight = parseFloat(document.getElementById("cfgGoalWeight").value) || 73.0;
     state.settings.dailyDeficit = parseInt(document.getElementById("deficitInput").value, 10) || 500;
