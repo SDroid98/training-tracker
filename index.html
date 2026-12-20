@@ -89,6 +89,7 @@
       white-space: nowrap;
     }
     .badge.prog { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .badge.bird { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
     .swap-btn {
       font-size: 11px;
       font-weight: 700;
@@ -186,6 +187,113 @@
       color: #052e16;
     }
 
+    /* Mind Tab Styles */
+    .mind-canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      margin-bottom: 10px;
+    }
+    #mindTreeCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: manipulation;
+    }
+    .mind-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .mind-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.35s ease;
+    }
+    .mind-date-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      background: var(--card-alt);
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+    .mind-date-bar button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px;
+      height: 30px;
+      border-radius: 7px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mind-date-bar button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .mind-task-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mind-task-row:last-child { margin-bottom: 0; }
+    .mind-task-row.checked {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.1);
+    }
+    .mind-task-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mind-task-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #052e16;
+      flex-shrink: 0;
+    }
+    .mind-task-row.checked .mind-task-check {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .mind-task-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
     /* Buttons & Inputs */
     .btn-primary {
       width: 100%;
@@ -262,13 +370,18 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+    .stats-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
     .stat-box {
       background: var(--card-alt);
-      padding: 10px 8px;
+      padding: 10px 6px;
       border-radius: 10px;
       text-align: center;
     }
-    .stat-val { font-size: 16px; font-weight: 800; }
+    .stat-val { font-size: 15px; font-weight: 800; }
     .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
 
     /* Rest Timer Bar */
@@ -301,7 +414,7 @@
       margin-left: 6px;
     }
 
-    /* Bottom Nav */
+    /* Bottom Nav (5 Tabs) */
     nav {
       position: fixed;
       bottom: 0;
@@ -311,14 +424,14 @@
       background: rgba(15, 23, 42, 0.96);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 25;
     }
     nav button {
       background: none;
       border: none;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
       display: flex;
       flex-direction: column;
@@ -449,7 +562,58 @@
     </div>
   </section>
 
-  <!-- TAB 4: SETTINGS & SYNC -->
+  <!-- TAB 4: MIND & HABIT TREE -->
+  <section id="tab-mind" class="tab-view">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" id="mindStageTitle">Seed in Soil</div>
+          <div class="card-sub" id="mindStageSub">Water your tree daily • A ground flower blooms every 30 drops</div>
+        </div>
+        <span class="badge bird" id="mindBirdBadge" style="display:none;">Bird visiting</span>
+      </div>
+
+      <div class="mind-canvas-wrap">
+        <canvas id="mindTreeCanvas" width="360" height="290"></canvas>
+      </div>
+
+      <div class="stats-grid-4">
+        <div class="stat-box">
+          <div class="stat-val" id="mindTotalDrops">0</div>
+          <div class="stat-lbl">Drops</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="mindDayHydration">0/3</div>
+          <div class="stat-lbl">Day Water</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="mindFlowerCount">0</div>
+          <div class="stat-lbl">Flowers</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="mindNextFlower">30</div>
+          <div class="stat-lbl">To Flower</div>
+        </div>
+      </div>
+      <div class="mind-progress-track">
+        <div class="mind-progress-fill" id="mindFlowerProgress" style="width:0%;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="mind-date-bar">
+        <button onclick="shiftMindDate(-1)" aria-label="Previous day">‹</button>
+        <div style="text-align:center;">
+          <div style="font-size:13px; font-weight:700;" id="mindDateLabel">Today</div>
+          <div style="font-size:10px; color:var(--muted);" id="mindDateExact"></div>
+        </div>
+        <button id="mindNextDayBtn" onclick="shiftMindDate(1)" aria-label="Next day">›</button>
+      </div>
+      <div id="mindTasksContainer"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SETTINGS & SYNC -->
   <section id="tab-settings" class="tab-view">
     <div class="card">
       <div class="card-title" style="margin-bottom:10px;">Cut Timeline &amp; Baseline</div>
@@ -525,6 +689,7 @@
   <button class="active" onclick="switchTab('workout', this)"><span class="ico">🏋️</span>Train</button>
   <button onclick="switchTab('weight', this)"><span class="ico">📉</span>Weight</button>
   <button onclick="switchTab('progress', this)"><span class="ico">📈</span>Progress</button>
+  <button onclick="switchTab('mind', this)"><span class="ico">🌳</span>Mind</button>
   <button onclick="switchTab('settings', this)"><span class="ico">⚙️</span>Setup</button>
 </nav>
 
@@ -718,25 +883,32 @@
     "Bench Overhead Lat Stretch / Child's Pose (45–60s)"
   ];
 
+  const MIND_TASKS = [
+    { key: "walk", label: "Morning walk", sub: "Fresh air & sunlight to reset focus" },
+    { key: "meditation", label: "10 min meditation", sub: "Slow breathing, quiet mind" },
+    { key: "repenting", label: "Repenting", sub: "Honest reflection & letting go" }
+  ];
+
   // =========================================================================
-  // 3. APP STATE & STORAGE
+  // 3. APP STATE, LOCAL DATE & STORAGE
   // =========================================================================
   const STORAGE_KEY = "cut_lift_tracker_v1";
-  let state = loadState();
-  let currentSessionId = getNextRecommendedSession();
-  let activeDraft = null;
-  let isSavingWorkout = false;
-  let isSavingWeight = false;
-  let timerInterval = null;
-  let timerSeconds = 0;
-  let weightChartInstance = null;
-  let strengthChartInstance = null;
 
-  function loadState() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      try { return JSON.parse(raw); } catch (e) {}
-    }
+  function getLocalDateStr(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDaysLocal(dateStr, delta) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + delta);
+    return getLocalDateStr(dt);
+  }
+
+  function getDefaultState() {
     return {
       settings: {
         startDate: "2026-12-08",
@@ -748,8 +920,40 @@
       weighIns: [
         { date: "2026-12-08", weight: 84.5, kcal: 1900 }
       ],
-      workouts: []
+      workouts: [],
+      mind: { logs: {} }
     };
+  }
+
+  function normalizeState(s) {
+    const def = getDefaultState();
+    if (!s || typeof s !== "object") return def;
+    if (!s.settings) s.settings = def.settings;
+    if (!Array.isArray(s.weighIns)) s.weighIns = [];
+    if (!Array.isArray(s.workouts)) s.workouts = [];
+    if (!s.mind || typeof s.mind !== "object") s.mind = { logs: {} };
+    if (!s.mind.logs || typeof s.mind.logs !== "object") s.mind.logs = {};
+    return s;
+  }
+
+  let state = loadState();
+  let currentSessionId = getNextRecommendedSession();
+  let activeDraft = null;
+  let isSavingWorkout = false;
+  let isSavingWeight = false;
+  let timerInterval = null;
+  let timerSeconds = 0;
+  let weightChartInstance = null;
+  let strengthChartInstance = null;
+  let selectedMindDate = getLocalDateStr();
+  let activeTabName = "workout";
+
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try { return normalizeState(JSON.parse(raw)); } catch (e) {}
+    }
+    return getDefaultState();
   }
 
   async function saveState() {
@@ -970,7 +1174,7 @@
         if (!logAll) return;
       }
 
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalDateStr();
       const completedExercises = activeDraft.slots
         .map(slot => {
           const ex = slot.active;
@@ -1087,7 +1291,7 @@
 
   function renderWeightTab() {
     const list = state.weighIns;
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getLocalDateStr();
     const expectedToday = getExpectedWeightForDate(todayStr);
 
     const recent = list.slice(-7);
@@ -1277,7 +1481,790 @@
   }
 
   // =========================================================================
-  // 9. SETTINGS, JSON BACKUP & FIREBASE AUTH
+  // 9. MIND TAB — SAVED-BLUEPRINT HTML5 CANVAS TREE, GROUND FLOWERS & BIRD
+  // =========================================================================
+  const TREE_SEED = 42;
+  const TREE_SPREAD_DEG = 32;
+  const TREE_LENGTH_RATIO = 0.69;
+  const DROPS_PER_FLOWER = 30;
+  // "weekly" = 1 random weekday every Mon–Sun week (never same day twice)
+  // Change to "daily_1_7" if you prefer an independent 1/7 daily chance.
+  const BIRD_MODE = "weekly";
+
+  const TREE_W = 360;
+  const TREE_H = 290;
+  const GROUND_Y = TREE_H - 36;
+  const MAX_DEPTH = 7;
+
+  function mulberry32(a) {
+    a |= 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashInt(n) {
+    let x = (n ^ 0x9e3779b9) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    return (x ^ (x >>> 16)) >>> 0;
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function easeOutCubic(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // Build immutable tree blueprint once at startup
+  const TREE_BLUEPRINT = (function buildBlueprint() {
+    const rng = mulberry32(TREE_SEED);
+    const spread = (TREE_SPREAD_DEG * Math.PI) / 180;
+    const branches = [];
+    const leaves = [];
+    const birthByDepth = [0, 8, 19, 31, 45, 60, 76, 92];
+    const spanByDepth = [10, 12, 14, 16, 18, 19, 20, 22];
+
+    function addBranch(parentId, depth, relAngle, length, width) {
+      const id = branches.length;
+      const jitter = (rng() - 0.5) * (depth === 0 ? 0.04 : 0.16);
+      const curve = (rng() - 0.5) * length * 0.16;
+      const stagger = depth === 0 ? 0 : (rng() - 0.5) * 3.5;
+      const birth = Math.max(0, birthByDepth[depth] + stagger);
+      const span = spanByDepth[depth];
+
+      branches.push({
+        id,
+        parent: parentId,
+        depth,
+        angle: relAngle + jitter,
+        length,
+        width,
+        curve,
+        birth,
+        span
+      });
+
+      if (depth === 0) {
+        // Two gentle starter sprout leaves that fade out once upper canopy arrives
+        leaves.push({ bid: id, t: 0.90, angle: -0.95, size: 7.2, shade: 0.25, birth: 1.0, span: 4.5, cotyledon: true });
+        leaves.push({ bid: id, t: 0.93, angle: 0.95, size: 7.0, shade: 0.4, birth: 1.8, span: 4.5, cotyledon: true });
+      } else if (depth >= 3) {
+        const count = depth < 5 ? 2 : (depth === 5 ? 3 : 4);
+        for (let k = 0; k < count; k++) {
+          const t = 0.55 + 0.45 * rng();
+          const lb = Math.min(115, birth + span * (0.4 + 0.4 * t));
+          leaves.push({
+            bid: id,
+            t,
+            angle: (rng() - 0.5) * 2.2,
+            size: (depth >= 6 ? 7.2 : 6.2) + rng() * 3.4,
+            shade: rng(),
+            birth: lb,
+            span: 8.0,
+            cotyledon: false
+          });
+        }
+      }
+
+      if (depth < MAX_DEPTH) {
+        const nd = depth + 1;
+        const lenL = length * TREE_LENGTH_RATIO * (0.91 + 0.18 * rng());
+        const lenR = length * TREE_LENGTH_RATIO * (0.91 + 0.18 * rng());
+        const nw = Math.max(0.9, width * 0.68);
+        addBranch(id, nd, -spread * (0.85 + 0.3 * rng()), lenL, nw);
+        addBranch(id, nd, spread * (0.85 + 0.3 * rng()), lenR, nw);
+      }
+    }
+
+    addBranch(-1, 0, -Math.PI / 2, 68, 12.5);
+    return { branches, leaves };
+  })();
+
+  // Seeded ground flowers generated lazily and cached forever
+  const GROUND_FLOWERS = [];
+  const FLOWER_PALETTE = [
+    { petal: "#f8fafc", center: "#f59e0b" }, // daisy
+    { petal: "#fde047", center: "#d97706" }, // buttercup
+    { petal: "#c4b5fd", center: "#facc15" }, // lavender
+    { petal: "#93c5fd", center: "#fef08a" }, // forget-me-not
+    { petal: "#fda4af", center: "#fbbf24" }  // wild rose
+  ];
+
+  function ensureGroundFlowers(needed) {
+    if (GROUND_FLOWERS.length >= needed) return;
+    const target = Math.max(needed, 12);
+    const rng = mulberry32(TREE_SEED + 777);
+    const trunkX = TREE_W / 2;
+
+    // Replay RNG past already-created flowers to keep coordinates strictly deterministic
+    for (let i = 0; i < GROUND_FLOWERS.length; i++) {
+      rng(); rng(); rng(); rng(); rng();
+    }
+    for (let i = GROUND_FLOWERS.length; i < target; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const frac = ((Math.floor(i / 2)) * 0.61803398875 + 0.12) % 1.0;
+      const offset = 26 + frac * (trunkX - 44);
+      const x = trunkX + side * offset;
+      const baseY = GROUND_Y + 3 + rng() * 14;
+      const stemH = 12 + rng() * 9;
+      const tilt = (rng() - 0.5) * 0.26;
+      const pal = FLOWER_PALETTE[Math.floor(rng() * FLOWER_PALETTE.length)];
+      const petals = rng() > 0.45 ? 5 : 6;
+      const milestone = i + 1;
+      GROUND_FLOWERS.push({
+        milestone,
+        x,
+        baseY,
+        stemH,
+        tilt,
+        petals,
+        petalColor: pal.petal,
+        centerColor: pal.center,
+        size: 4.1 + (milestone % 3) * 0.55,
+        budStartDrop: milestone * DROPS_PER_FLOWER - 3,
+        fullBloomDrop: milestone * DROPS_PER_FLOWER
+      });
+    }
+  }
+
+  function shouldBirdVisit(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dayNum = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    if (BIRD_MODE === "daily_1_7") {
+      return hashInt(dayNum + TREE_SEED * 997) % 7 === 0;
+    }
+    // Monday-start calendar week index (epoch 1970-01-01 was Thursday = 3)
+    const weekIdx = Math.floor((dayNum + 3) / 7);
+    const dayInWeek = ((dayNum + 3) % 7 + 7) % 7;
+    const chosenDay = hashInt(weekIdx + TREE_SEED * 997) % 7;
+    return dayInWeek === chosenDay;
+  }
+
+  function getMindLog(dateStr) {
+    const log = (state.mind && state.mind.logs && state.mind.logs[dateStr]) || {};
+    return { walk: !!log.walk, meditation: !!log.meditation, repenting: !!log.repenting };
+  }
+
+  function getMindDayDrops(dateStr) {
+    const l = getMindLog(dateStr);
+    return (l.walk ? 1 : 0) + (l.meditation ? 1 : 0) + (l.repenting ? 1 : 0);
+  }
+
+  function getMindTotalDrops() {
+    if (!state.mind || !state.mind.logs) return 0;
+    let total = 0;
+    Object.values(state.mind.logs).forEach(l => {
+      if (l) {
+        if (l.walk) total++;
+        if (l.meditation) total++;
+        if (l.repenting) total++;
+      }
+    });
+    return total;
+  }
+
+  function getTreeStageLabel(drops) {
+    if (drops <= 0) return { title: "Seed in Soil", sub: "Complete a daily task to sprout your tree" };
+    if (drops < 9) return { title: "Early Sprout", sub: "First roots taking hold • Keep watering daily" };
+    if (drops < 24) return { title: "Young Sapling", sub: "Primary branches forming steadily" };
+    if (drops < 60) return { title: "Growing Tree", sub: "Canopy filling out • Wildflowers emerging on the ground" };
+    if (drops < 115) return { title: "Thriving Canopy", sub: "Deep roots & full green shade" };
+    return { title: "Mature Tree", sub: "Canopy complete • A new wildflower blooms every 30 drops" };
+  }
+
+  // Live animation state (canvas only, never saved to Firestore)
+  let mindRafId = null;
+  let mindAnimTime = 0;
+  let displayDrops = getMindTotalDrops();
+  let lastFrameTs = 0;
+  let droplets = [];
+  let ripples = [];
+  let liveBranchAnchors = {};
+  let birdState = {
+    dateStr: "",
+    visiting: false,
+    phase: "away", // "away" | "flyingIn" | "perched" | "hopping"
+    perchBid: -1,
+    flightT: 0,
+    fromX: -24,
+    fromY: 85,
+    facing: 1,
+    lastX: -24,
+    lastY: 85,
+    blinkTimer: 2.2,
+    headTilt: 0,
+    headTimer: 1.5,
+    tailBob: 0
+  };
+
+  function pickMaturePerchBranch(drops, excludeBid, dateSeed) {
+    const candidates = TREE_BLUEPRINT.branches.filter(b => {
+      if (b.depth < 2 || b.depth > 5) return false;
+      const g = easeOutCubic((drops - b.birth) / b.span);
+      return g >= 0.72 && b.id !== excludeBid;
+    });
+    if (!candidates.length) {
+      const fallback = TREE_BLUEPRINT.branches.filter(b => b.depth >= 2 && easeOutCubic((drops - b.birth) / b.span) >= 0.72);
+      return fallback.length ? fallback[0].id : -1;
+    }
+    const idx = hashInt(dateSeed) % candidates.length;
+    return candidates[idx].id;
+  }
+
+  function syncBirdForDate(dateStr, totalDrops) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const daySeed = y * 10000 + m * 100 + d;
+    const visitToday = shouldBirdVisit(dateStr);
+    const perchBid = pickMaturePerchBranch(totalDrops, -1, daySeed + TREE_SEED);
+    const badge = document.getElementById("mindBirdBadge");
+
+    if (!visitToday || perchBid === -1) {
+      birdState.dateStr = dateStr;
+      birdState.visiting = false;
+      birdState.phase = "away";
+      birdState.perchBid = -1;
+      if (badge) badge.style.display = "none";
+      return;
+    }
+
+    if (birdState.dateStr !== dateStr || !birdState.visiting) {
+      birdState.dateStr = dateStr;
+      birdState.visiting = true;
+      birdState.perchBid = perchBid;
+      birdState.phase = "flyingIn";
+      birdState.flightT = 0;
+      const fromLeft = hashInt(daySeed + 31) % 2 === 0;
+      birdState.fromX = fromLeft ? -22 : TREE_W + 22;
+      birdState.fromY = 48 + (hashInt(daySeed + 17) % 65);
+      birdState.facing = fromLeft ? 1 : -1;
+    } else if (birdState.perchBid === -1) {
+      birdState.perchBid = perchBid;
+    }
+    if (badge) badge.style.display = "inline-block";
+  }
+
+  function spawnWaterDrop() {
+    droplets.push({ x: TREE_W / 2 + (Math.random() - 0.5) * 18, y: 18, vy: 28, alpha: 1 });
+  }
+
+  function drawMindCanvasFrame(ts) {
+    const canvas = document.getElementById("mindTreeCanvas");
+    if (!canvas || activeTabName !== "mind") {
+      mindRafId = null;
+      return;
+    }
+    if (!lastFrameTs) lastFrameTs = ts;
+    const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+    mindAnimTime += dt;
+
+    const targetDrops = getMindTotalDrops();
+    displayDrops += (targetDrops - displayDrops) * Math.min(1, dt * 4.5);
+    if (Math.abs(targetDrops - displayDrops) < 0.01) displayDrops = targetDrops;
+
+    ensureGroundFlowers(Math.ceil((Math.max(targetDrops, displayDrops) + 8) / DROPS_PER_FLOWER));
+
+    // Crisp Retina scaling
+    const parentW = (canvas.parentElement && canvas.parentElement.clientWidth) || TREE_W;
+    const cssW = Math.max(240, parentW);
+    const scale = cssW / TREE_W;
+    const cssH = Math.round(TREE_H * scale);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const needW = Math.round(cssW * dpr);
+    const needH = Math.round(cssH * dpr);
+    if (canvas.width !== needW || canvas.height !== needH) {
+      canvas.width = needW;
+      canvas.height = needH;
+      canvas.style.height = cssH + "px";
+    }
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+
+    const hydration = getMindDayDrops(selectedMindDate) / 3; // 0..1
+
+    // 1. Sky gradient (shifts calmly with today's hydration 0/3 -> 3/3)
+    const skyTop = [
+      Math.round(lerp(18, 22, hydration)),
+      Math.round(lerp(27, 56, hydration)),
+      Math.round(lerp(42, 86, hydration))
+    ];
+    const skyBot = [
+      Math.round(lerp(36, 74, hydration)),
+      Math.round(lerp(46, 108, hydration)),
+      Math.round(lerp(60, 126, hydration))
+    ];
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    skyGrad.addColorStop(0, `rgb(${skyTop[0]},${skyTop[1]},${skyTop[2]})`);
+    skyGrad.addColorStop(1, `rgb(${skyBot[0]},${skyBot[1]},${skyBot[2]})`);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, TREE_W, GROUND_Y + 6);
+
+    // Subtle warm sun halo as hydration increases
+    if (hydration > 0) {
+      const sunX = TREE_W - 62;
+      const sunY = 58;
+      const halo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 72);
+      halo.addColorStop(0, `rgba(253, 224, 71, ${0.28 * hydration})`);
+      halo.addColorStop(0.5, `rgba(251, 191, 36, ${0.1 * hydration})`);
+      halo.addColorStop(1, "rgba(251, 191, 36, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(254, 240, 138, ${0.25 + 0.55 * hydration})`;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Distant rolling hill
+    ctx.fillStyle = `rgba(${Math.round(lerp(24, 28, hydration))}, ${Math.round(lerp(36, 56, hydration))}, ${Math.round(lerp(42, 46, hydration))}, 0.7)`;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y + 2);
+    ctx.quadraticCurveTo(TREE_W * 0.25, GROUND_Y - 18, TREE_W * 0.55, GROUND_Y - 6);
+    ctx.quadraticCurveTo(TREE_W * 0.82, GROUND_Y + 4, TREE_W, GROUND_Y - 14);
+    ctx.lineTo(TREE_W, TREE_H);
+    ctx.lineTo(0, TREE_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Meadow ground plane
+    const gGrad = ctx.createLinearGradient(0, GROUND_Y - 2, 0, TREE_H);
+    gGrad.addColorStop(0, `rgb(${Math.round(lerp(42, 46, hydration))}, ${Math.round(lerp(56, 86, hydration))}, ${Math.round(lerp(42, 48, hydration))})`);
+    gGrad.addColorStop(1, "#1a231c");
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, GROUND_Y - 2, TREE_W, TREE_H - GROUND_Y + 2);
+
+    // Subtle root soil mound
+    ctx.fillStyle = "#3b2c20";
+    ctx.beginPath();
+    ctx.ellipse(TREE_W / 2, GROUND_Y + 3, 28, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Seed peeking on day 0
+    if (displayDrops < 2.2) {
+      ctx.globalAlpha = clamp01(1 - displayDrops / 2.2);
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.ellipse(TREE_W / 2, GROUND_Y + 1, 4.5, 3.2, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 4. Water droplets & soil ripple rings
+    ripples = ripples.filter(r => r.alpha > 0.02);
+    ripples.forEach(r => {
+      r.rx += dt * 42;
+      r.ry += dt * 11;
+      r.alpha -= dt * 1.15;
+      if (r.alpha > 0) {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${r.alpha})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+
+    // 5. Compute animated branch positions from frozen blueprint
+    liveBranchAnchors = {};
+    const windBase = Math.sin(mindAnimTime * 1.25);
+
+    TREE_BLUEPRINT.branches.forEach(b => {
+      const grow = easeOutCubic((displayDrops - b.birth) / b.span);
+      if (grow <= 0.005) return;
+
+      let sx, sy, parentAng;
+      if (b.parent === -1) {
+        sx = TREE_W / 2;
+        sy = GROUND_Y + 1;
+        parentAng = 0;
+      } else {
+        const p = liveBranchAnchors[b.parent];
+        if (!p) return;
+        sx = p.ex;
+        sy = p.ey;
+        parentAng = p.ang;
+      }
+
+      const swayAmp = b.depth === 0 ? 0.006 : 0.009 + b.depth * 0.0055;
+      const sway = (windBase + 0.35 * Math.sin(mindAnimTime * 2.1 + b.id * 0.7)) * swayAmp;
+      const ang = parentAng + b.angle + sway;
+      const len = b.length * grow;
+      const ex = sx + Math.cos(ang) * len;
+      const ey = sy + Math.sin(ang) * len;
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const curveOff = b.curve * grow;
+      const cx = (sx + ex) / 2 + nx * curveOff;
+      const cy = (sy + ey) / 2 + ny * curveOff;
+
+      // Trunk thickens gracefully as tree matures from sprout to full tree
+      const thickMaturity = easeOutCubic((displayDrops - b.birth) / 48);
+      const w = Math.max(0.75, b.width * (0.34 + 0.66 * thickMaturity));
+
+      liveBranchAnchors[b.id] = { sx, sy, cx, cy, ex, ey, ang, grow, w, depth: b.depth };
+
+      ctx.strokeStyle = b.depth === 0 && displayDrops < 12
+        ? "#4d7c3f"
+        : (b.depth <= 2 ? "#6c4f37" : (b.depth <= 4 ? "#5e4632" : "#554230"));
+      ctx.lineWidth = w;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cx, cy, ex, ey);
+      ctx.stroke();
+    });
+
+    // 6. Saved leaves (pure green foliage — zero tree blossoms)
+    TREE_BLUEPRINT.leaves.forEach(l => {
+      const ba = liveBranchAnchors[l.bid];
+      if (!ba || ba.grow < l.t * 0.85) return;
+      let scaleF = easeOutCubic((displayDrops - l.birth) / l.span);
+      if (l.cotyledon) {
+        scaleF *= 1 - clamp01((displayDrops - 18) / 14);
+      }
+      if (scaleF <= 0.02) return;
+
+      const u = l.t;
+      const px = (1 - u) * (1 - u) * ba.sx + 2 * (1 - u) * u * ba.cx + u * u * ba.ex;
+      const py = (1 - u) * (1 - u) * ba.sy + 2 * (1 - u) * u * ba.cy + u * u * ba.ey;
+      const leafSway = 0.06 * Math.sin(mindAnimTime * 2.4 + l.bid * 0.5 + l.angle);
+      const r = l.size * scaleF;
+
+      // Hydration shifts muted olive (0/3) -> vibrant emerald (3/3)
+      const hue = Math.round(lerp(82, 118, hydration) + (l.shade - 0.5) * 18);
+      const sat = Math.round(lerp(30, 56, hydration) + (l.shade - 0.5) * 8);
+      const light = Math.round(lerp(34, 46, hydration) + (l.shade - 0.5) * 14);
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ba.ang + l.angle + leafSway);
+      ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+      ctx.beginPath();
+      ctx.ellipse(r * 0.55, 0, r * 0.72, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 7. Ground wildflowers (every 30 drops, permanently planted)
+    const visibleFlowers = GROUND_FLOWERS
+      .filter(f => displayDrops > f.budStartDrop)
+      .sort((a, b) => a.baseY - b.baseY);
+
+    visibleFlowers.forEach(f => {
+      const stemProg = easeOutCubic((displayDrops - f.budStartDrop) / 2.2);
+      const bloomProg = easeOutCubic((displayDrops - (f.fullBloomDrop - 1.5)) / 1.8);
+      const sway = Math.sin(mindAnimTime * 1.9 + f.milestone * 1.3) * 0.08;
+      const tipAngle = -Math.PI / 2 + f.tilt + sway;
+      const len = f.stemH * stemProg;
+      const tx = f.x + Math.cos(tipAngle) * len;
+      const ty = f.baseY + Math.sin(tipAngle) * len;
+
+      ctx.strokeStyle = `hsl(${Math.round(lerp(88, 112, hydration))}, ${Math.round(lerp(34, 52, hydration))}%, 38%)`;
+      ctx.lineWidth = 1.7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.baseY);
+      ctx.quadraticCurveTo((f.x + tx) / 2 + f.tilt * 6, (f.baseY + ty) / 2, tx, ty);
+      ctx.stroke();
+
+      // Tiny basal leaves
+      if (stemProg > 0.3) {
+        ctx.fillStyle = `hsl(${Math.round(lerp(90, 116, hydration))}, 46%, 40%)`;
+        ctx.beginPath();
+        ctx.ellipse(f.x - 3, f.baseY - 2, 3.2 * stemProg, 1.5 * stemProg, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(f.x + 3, f.baseY - 2, 3.0 * stemProg, 1.4 * stemProg, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (bloomProg < 0.08) {
+        ctx.fillStyle = f.petalColor;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 2.0 * stemProg, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const pr = f.size * (0.4 + 0.6 * bloomProg);
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.fillStyle = f.petalColor;
+        for (let p = 0; p < f.petals; p++) {
+          const pa = (p / f.petals) * Math.PI * 2 + f.milestone * 0.4;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(pa) * pr * 0.62, Math.sin(pa) * pr * 0.62, pr * 0.52, pr * 0.34, pa, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = f.centerColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // 8. Visiting songbird (perched cleanly on a swaying saved branch)
+    if (birdState.visiting && birdState.perchBid !== -1) {
+      const ba = liveBranchAnchors[birdState.perchBid];
+      if (!ba) {
+        syncBirdForDate(selectedMindDate, displayDrops);
+      } else {
+        const targetX = (ba.sx + ba.ex) * 0.55;
+        const targetY = (ba.sy + ba.ey) * 0.55 - ba.w * 0.38;
+
+        let bx = targetX, by = targetY, wingFlap = 0, flying = false;
+        if (birdState.phase === "flyingIn" || birdState.phase === "hopping") {
+          flying = true;
+          birdState.flightT += dt * (birdState.phase === "flyingIn" ? 0.72 : 1.15);
+          const t = clamp01(birdState.flightT);
+          const et = easeOutCubic(t);
+          const arcLift = Math.sin(t * Math.PI) * (birdState.phase === "flyingIn" ? 36 : 24);
+          bx = lerp(birdState.fromX, targetX, et);
+          by = lerp(birdState.fromY, targetY, et) - arcLift;
+          wingFlap = Math.sin(mindAnimTime * 22);
+          birdState.facing = targetX >= birdState.fromX ? 1 : -1;
+          if (t >= 1) {
+            birdState.phase = "perched";
+          }
+        } else {
+          // Calm perched idle behavior
+          birdState.headTimer -= dt;
+          if (birdState.headTimer <= 0) {
+            birdState.headTimer = 1.8 + Math.random() * 2.4;
+            birdState.headTilt = (Math.random() - 0.5) * 0.28;
+          }
+          birdState.blinkTimer -= dt;
+          if (birdState.blinkTimer < -0.14) {
+            birdState.blinkTimer = 2.6 + Math.random() * 3.0;
+          }
+          birdState.tailBob = Math.sin(mindAnimTime * 2.8) * 0.08;
+        }
+        birdState.lastX = bx;
+        birdState.lastY = by;
+
+        drawSongbird(ctx, bx, by, birdState.facing, flying, wingFlap, birdState.headTilt, birdState.blinkTimer < 0, birdState.tailBob);
+      }
+    }
+
+    // 9. Falling droplets on top
+    droplets = droplets.filter(d => d.y <= GROUND_Y + 2);
+    droplets.forEach(d => {
+      d.vy += 290 * dt;
+      d.y += d.vy * dt;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - 6);
+      ctx.quadraticCurveTo(d.x + 4, d.y, d.x, d.y + 3);
+      ctx.quadraticCurveTo(d.x - 4, d.y, d.x, d.y - 6);
+      ctx.fill();
+      if (d.y >= GROUND_Y + 1) {
+        ripples.push({ x: d.x, y: GROUND_Y + 3, rx: 4, ry: 1.5, alpha: 0.85 });
+      }
+    });
+
+    mindRafId = requestAnimationFrame(drawMindCanvasFrame);
+  }
+
+  function drawSongbird(ctx, x, y, facing, flying, wingFlap, headTilt, blinking, tailBob) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing, 1);
+
+    // Legs when perched
+    if (!flying) {
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -1); ctx.lineTo(-2, 2);
+      ctx.moveTo(2, -1); ctx.lineTo(2, 2);
+      ctx.stroke();
+    }
+
+    // Tail
+    ctx.save();
+    ctx.translate(-5.5, -5.5);
+    ctx.rotate(tailBob - 0.3);
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-8, -2.5);
+    ctx.lineTo(-7, 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Body (warm Nordic robin breast + slate back)
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.ellipse(0, -6.2, 7.2, 5.2, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#fb923c";
+    ctx.beginPath();
+    ctx.ellipse(2.6, -5.3, 4.3, 3.8, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wing (flapping or neatly folded)
+    ctx.save();
+    if (flying) {
+      ctx.translate(-1, -7);
+      ctx.rotate(-0.45 + wingFlap * 0.85);
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.ellipse(-2, -5.5, 8.5, 3.2, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.ellipse(-1.2, -6.0, 5.4, 2.8, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Head + beak + eye
+    ctx.save();
+    ctx.translate(4.8, -10.5);
+    ctx.rotate(flying ? 0 : headTilt);
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fb923c";
+    ctx.beginPath();
+    ctx.arc(1.2, 1.4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Beak
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(3.6, -0.5);
+    ctx.lineTo(7.4, 0.4);
+    ctx.lineTo(3.6, 1.4);
+    ctx.closePath();
+    ctx.fill();
+    // Eye
+    if (blinking) {
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(1.2, -1); ctx.lineTo(2.9, -1);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(2.1, -1.0, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function startMindAnimation() {
+    if (!mindRafId && activeTabName === "mind") {
+      lastFrameTs = 0;
+      mindRafId = requestAnimationFrame(drawMindCanvasFrame);
+    }
+  }
+
+  function handleMindCanvasTap(ev) {
+    if (!birdState.visiting || birdState.phase !== "perched") return;
+    const canvas = document.getElementById("mindTreeCanvas");
+    const rect = canvas.getBoundingClientRect();
+    const cx = ev.clientX !== undefined ? ev.clientX : (ev.touches && ev.touches[0].clientX);
+    const cy = ev.clientY !== undefined ? ev.clientY : (ev.touches && ev.touches[0].clientY);
+    if (cx === undefined) return;
+    const x = ((cx - rect.left) / rect.width) * TREE_W;
+    const y = ((cy - rect.top) / rect.height) * TREE_H;
+    const dist = Math.hypot(x - birdState.lastX, y - (birdState.lastY - 6));
+    if (dist <= 30) {
+      const nextPerch = pickMaturePerchBranch(getMindTotalDrops(), birdState.perchBid, Math.floor(Date.now() / 100));
+      if (nextPerch !== -1 && nextPerch !== birdState.perchBid) {
+        birdState.fromX = birdState.lastX;
+        birdState.fromY = birdState.lastY;
+        birdState.perchBid = nextPerch;
+        birdState.phase = "hopping";
+        birdState.flightT = 0;
+      }
+    }
+  }
+
+  function shiftMindDate(delta) {
+    const today = getLocalDateStr();
+    const next = addDaysLocal(selectedMindDate, delta);
+    if (next > today) return;
+    selectedMindDate = next;
+    renderMindTab();
+  }
+
+  async function toggleMindTask(taskKey) {
+    if (!state.mind) state.mind = { logs: {} };
+    if (!state.mind.logs) state.mind.logs = {};
+    const cur = getMindLog(selectedMindDate);
+    const nextVal = !cur[taskKey];
+    cur[taskKey] = nextVal;
+
+    if (!cur.walk && !cur.meditation && !cur.repenting) {
+      delete state.mind.logs[selectedMindDate];
+    } else {
+      state.mind.logs[selectedMindDate] = cur;
+    }
+
+    if (nextVal) {
+      spawnWaterDrop();
+    }
+    renderMindTab();
+    await saveState();
+  }
+
+  function renderMindTab() {
+    const today = getLocalDateStr();
+    if (selectedMindDate > today) selectedMindDate = today;
+
+    const totalDrops = getMindTotalDrops();
+    const dayDrops = getMindDayDrops(selectedMindDate);
+    const flowers = Math.floor(totalDrops / DROPS_PER_FLOWER);
+    const intoNext = totalDrops % DROPS_PER_FLOWER;
+    const toNext = DROPS_PER_FLOWER - intoNext;
+    const stage = getTreeStageLabel(totalDrops);
+
+    document.getElementById("mindStageTitle").textContent = stage.title;
+    document.getElementById("mindStageSub").textContent = stage.sub;
+    document.getElementById("mindTotalDrops").textContent = totalDrops;
+    document.getElementById("mindDayHydration").textContent = `${dayDrops}/3`;
+    document.getElementById("mindFlowerCount").textContent = flowers;
+    document.getElementById("mindNextFlower").textContent = `${toNext}`;
+    document.getElementById("mindFlowerProgress").style.width = `${(intoNext / DROPS_PER_FLOWER) * 100}%`;
+
+    const isToday = selectedMindDate === today;
+    const isYesterday = selectedMindDate === addDaysLocal(today, -1);
+    document.getElementById("mindDateLabel").textContent = isToday ? "Today" : (isYesterday ? "Yesterday" : selectedMindDate);
+    document.getElementById("mindDateExact").textContent = selectedMindDate;
+    document.getElementById("mindNextDayBtn").disabled = isToday;
+
+    const log = getMindLog(selectedMindDate);
+    document.getElementById("mindTasksContainer").innerHTML = MIND_TASKS.map(t => `
+      <button class="mind-task-row ${log[t.key] ? "checked" : ""}" onclick="toggleMindTask('${t.key}')">
+        <div class="mind-task-left">
+          <div class="mind-task-check">${log[t.key] ? "✓" : ""}</div>
+          <div>
+            <div>${t.label}</div>
+            <div class="mind-task-sub">${t.sub}</div>
+          </div>
+        </div>
+        <span class="badge ${log[t.key] ? "prog" : ""}">${log[t.key] ? "+1 drop" : "Water"}</span>
+      </button>
+    `).join("");
+
+    syncBirdForDate(selectedMindDate, totalDrops);
+    if (activeTabName === "mind") {
+      startMindAnimation();
+    }
+  }
+
+  // =========================================================================
+  // 10. SETTINGS, JSON BACKUP & FIREBASE AUTH
   // =========================================================================
   async function updateSettings() {
     state.settings.startDate = document.getElementById("cfgStartDate").value;
@@ -1293,7 +2280,7 @@
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `training-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `training-backup-${getLocalDateStr()}.json`;
     a.click();
   }
 
@@ -1303,7 +2290,8 @@
     const reader = new FileReader();
     reader.onload = async e => {
       try {
-        state = JSON.parse(e.target.result);
+        state = normalizeState(JSON.parse(e.target.result));
+        displayDrops = getMindTotalDrops();
         await saveState();
         initUI();
         alert("Backup imported successfully!");
@@ -1343,7 +2331,8 @@
         setSyncBadge("Loading Cloud...", true);
         const doc = await db.collection("users").doc(user.uid).get();
         if (doc.exists) {
-          state = doc.data();
+          state = normalizeState(doc.data());
+          displayDrops = getMindTotalDrops();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           initUI();
         } else {
@@ -1359,16 +2348,19 @@
   }
 
   function switchTab(tabName, btn) {
+    activeTabName = tabName;
     document.querySelectorAll(".tab-view").forEach(el => el.classList.remove("active"));
     document.getElementById(`tab-${tabName}`).classList.add("active");
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     if (tabName === "weight") renderWeightTab();
     if (tabName === "progress") renderProgressTab();
+    if (tabName === "mind") renderMindTab();
   }
 
   function initUI() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateStr();
+    selectedMindDate = today;
     document.getElementById("weightDate").value = today;
     document.getElementById("cfgStartDate").value = state.settings.startDate;
     document.getElementById("cfgStartWeight").value = state.settings.startWeight;
@@ -1379,8 +2371,13 @@
     selectSession(getNextRecommendedSession());
     renderWeightTab();
     renderProgressTab();
+    renderMindTab();
   }
 
+  const mindCanvasEl = document.getElementById("mindTreeCanvas");
+  if (mindCanvasEl) {
+    mindCanvasEl.addEventListener("click", handleMindCanvasTap);
+  }
   initUI();
 </script>
 </body>
